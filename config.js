@@ -1,1 +1,1 @@
-window.GB={url:"https://wyjobfqpgytnsrbopytk.supabase.co",key:"sb_publishable_wVKCqj3Ul68L4NJ-fZ1OOw_FrV6fRMh"};
+window.GB={url:"https://wyjobfqpgytnsrbopytk.supabase.co",key:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Ind5am9iZnFwZ3l0bnNyYm9weXRrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg2NzgyNzQsImV4cCI6MjExNDI1NDI3NH0.hOVCiSAAUBXRcE91gLfSayecwc9h-REqJaTX5rp9YV4"};
