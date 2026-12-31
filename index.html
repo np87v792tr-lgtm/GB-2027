@@ -43,6 +43,7 @@ progress{border:1px solid var(--r)}
 .bh{background:var(--b);border:1px solid #B76E79;border-radius:24px;padding:14px;text-align:center;font-size:.9rem}
 .mg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}.mg div{background:#fff;border:1px solid #B76E79;border-radius:20px;padding:12px;text-align:center;overflow-wrap:anywhere}.mg b{display:block;font:1.15rem 'Playfair Display',serif}
 .tabs button{min-height:38px;padding:4px 13px;margin:3px;border-color:#B76E79}
+#flt{width:58%;padding:7px 12px;border-radius:30px;font-size:.85rem}#only{min-height:36px;padding:3px 11px;font-size:.82rem;margin-left:6px}.wk button{min-width:40px;min-height:38px;padding:2px;margin:2px;font-size:.75rem}.pin{columns:2;gap:10px}.pin article{break-inside:avoid;padding:10px;margin:0 0 10px}
 </style></head><body><main id="v">Opening your little world…</main><nav id="n" hidden></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
@@ -120,7 +121,7 @@ else if(f.t==='ref'||f.o?.includes('/')){const o=f.t==='ref'?all(f.o).map(x=>x.d
 else i=`<input ${a} value="${v}" type="${{d:'date',o:'month',h:'time',n:'number',m:'number'}[f.t]||'text'}" step="any">`;return`<label>${f.n}${i}</label>`}).join('')}<button class="p">Save</button><button type="button" data-go="${page}">Cancel</button></form>`;scrollTo(0,0);
 $('#f').onsubmit=async e=>{e.preventDefault();const btn=e.target.querySelector('.p');btn.disabled=true;const el=e.target.elements,n={...d},old=[],up=[];
 try{for(const f of fields(k)){const i=el[f.n];if(f.t==='x')n[f.n]=[...e.target.querySelectorAll('[data-pick]:checked')].map(v=>v.value);else if(f.t==='p'){const file=i.files[0];if(el['rm '+f.n]?.checked||file){if(d[f.n])old.push(d[f.n].slice(4));n[f.n]=''}if(file){const p=await upload(file);up.push(p);n[f.n]='img:'+p}}else n[f.n]=f.t==='c'?i.checked:i.value}
-if(k==='Sales'&&!n.total){const p=all('Products').find(x=>x.data.name===n.product);n.total=String((+p?.data['selling price']||0)*(n.quantity||0))}for(const f of CAPF)if(n[f])n[f]=tc(n[f]);if(k==='Products'){n.quantity=String((+n.quantity||0)+sold(d.name||n.name));if(d.name&&d.name!==n.name)for(const x of all('Sales').filter(x=>x.data.product===d.name))await save('Sales',{...x.data,product:n.name},x.id)}await save(k,n,r?.id);if(old.length)await db.storage.from('photos').remove(old);await refresh()}catch(err){if(up.length)db.storage.from('photos').remove(up);btn.disabled=false;alert('Not saved. Your words are still here. '+err.message)}}}
+if(k==='Deadlines'){n.done=n.status==='Submitted';if(n.done&&!n.doneAt)n.doneAt=today()}for(const p of['progress percent','revision percent'])if(n[p])n[p]=String(Math.min(100,Math.max(0,n[p])));if(k==='Courses')tidy(n);if(k==='Reminders'){if(el.own?.value.trim())n.category=tc(el.own.value.trim());if(!n.title||!n.date){btn.disabled=false;return alert('Add a title and a date.')}n.time=n.time||'09:00';n.repeat=n.repeat||'Once';n.from=today();delete n.after;delete n.snooze;delete n.done}if(k==='Sales'&&!n.total){const p=all('Products').find(x=>x.data.name===n.product);n.total=String((+p?.data['selling price']||0)*(n.quantity||0))}for(const f of CAPF)if(n[f])n[f]=tc(n[f]);if(k==='Products'){n.quantity=String((+n.quantity||0)+sold(d.name||n.name));if(d.name&&d.name!==n.name)for(const x of all('Sales').filter(x=>x.data.product===d.name))await save('Sales',{...x.data,product:n.name},x.id)}await save(k,n,r?.id);if(old.length)await db.storage.from('photos').remove(old);await refresh()}catch(err){if(up.length)db.storage.from('photos').remove(up);btn.disabled=false;alert('Not saved. Your words are still here. '+err.message)}}}
 async function upload(file){const img=await createImageBitmap(file),s=Math.min(1,1600/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=img.width*s;c.height=img.height*s;c.getContext('2d').drawImage(img,0,0,c.width,c.height);
 const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.85)),{data:{user}}=await db.auth.getUser(),path=`${user.id}/${crypto.randomUUID()}.jpg`,{error}=await db.storage.from('photos').upload(path,blob);if(error)throw error;return path}
 async function save(kind,data,id){const q=db.from('records'),{error}=await(id?q.update({data}).eq('id',id):q.insert({kind,data}));if(error)throw error}
@@ -404,7 +405,7 @@ const BIZ=new Set([...TABS.map(t=>t[1]),'Orders and content']);let tab='Products
 const lab=(k,n)=>LAB[k]?.[n]||tc(n);
 function bcard(r){const d=r.data,k=r.kind,F=fields(k),key=['name','goal','title','customer name','content idea','description','product'].find(x=>d[x]&&F.some(f=>f.n===x));
 let top='',box='',img='';for(const f of F){const v=d[f.n];if(!v||f.n===key||(k==='Products'&&f.n==='quantity'))continue;
-if(f.t==='p')img=urls[v]?`<img src="${urls[v]}" alt="Product">`:'';else if(f.t==='t')box+=`<div class="soft"><b>${lab(k,f.n)}</b>${esc(v)}</div>`;else if(f.n==='progress percent')top+=bar(v);else if(f.t==='c')top+='<span class="pill">✓ Done</span>';else if(f.n==='category'||f.n==='status'||f.n==='platform'||f.n==='payment method')top+=`<span class="pill">${esc(v)}</span>`;else top+=`<div>${lab(k,f.n)}: ${f.t==='m'?ghs(v):f.t==='d'?day(v):esc(v)}</div>`}
+if(f.t==='p')img=urls[v]?`<img src="${urls[v]}" alt="Product">`:'';else if(f.t==='t')box+=`<div class="soft"><b>${lab(k,f.n)}</b>${esc(v)}</div>`;else if(f.n==='progress percent')top+=bar(v);else if(f.t==='c')top+=`<span class="pill">✓ ${lab(k,f.n)}</span>`;else if(f.n==='category'||f.n==='status'||f.n==='platform'||f.n==='payment method')top+=`<span class="pill">${esc(v)}</span>`;else top+=`<div>${lab(k,f.n)}: ${f.t==='m'?ghs(v):f.t==='d'?day(v):esc(v)}</div>`}
 if(k==='Products'){const left=(+d.quantity||0)-sold(d.name);top+=`<div>In Stock: ${left}</div><div>Profit Per Item: ${ghs((d['selling price']||0)-(d['cost price']||0))}</div>${left<=3?`<span class="pill">⚠️ ${left<=0?'Sold Out':'Low Stock'}</span>`:''}`}
 if(k==='Orders'||k==='Pre-Orders'){const tot=+d[k==='Orders'?'amount':'total price']||0,paid=+d[k==='Orders'?'amount paid':'deposit paid']||0;top+=`<div><b>Balance Left: ${ghs(tot-paid)}</b></div>`}
 return`<article data-f="${d.fav?1:''}">${img}<b class="ttl">${esc(d[key]||d.date||k)}</b>${top}${box}<div class="foot">${F.some(f=>f.n==='done')?`<button data-done="${r.id}">${d.done?'Not Done':'Done'}</button>`:''}<button data-fav="${r.id}" aria-label="Favourite">${d.fav?'♥':'♡'}</button><button data-edit="${r.id}">Edit</button><button data-del="${r.id}">Delete</button></div></article>`}
@@ -426,6 +427,106 @@ const form8=form;form=(k,r)=>{form8(k,r);if(!BIZ.has(k))return;const f=$('#f'),F
 for(const x of F){const i=f.elements[x.n],w=i?.closest('label');if(!w)continue;if(i.tagName==='SELECT'&&x.t!=='ref'){const cur=i.value||(x.n==='status'&&!r?i.options[1]?.value:'');w.outerHTML=`<div><p>${lab(k,x.n)}</p><div class="chips">${[...i.options].filter(o=>o.value).map(o=>`<label><input type="radio" name="${x.n}" value="${esc(o.value)}" ${o.value===cur?'checked':''}><span>${esc(o.value)}</span></label>`).join('')}</div></div>`}else w.firstChild.textContent=lab(k,x.n)}
 if(k==='Products'&&r?.id)f.elements.quantity.value=(+r.data.quantity||0)-sold(r.data.name)};
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(t?.dataset.tab){tab=t.dataset.tab;render()}});
+// Study, Finances, Rooted and Vision tabs
+const N5='1/2/3/4/5',DAYS=WEEK.map(x=>x.slice(0,3)),MOODS='Joyful/Calm/Okay/Tired/Anxious/Sad';
+const DF=(i,k,spec,lb)=>{def(i,k,spec);BIZ.add(k);if(lb)LAB[k]=lb};
+DF(2,'Study goals','title,target date:d,milestones:l');
+DF(2,'Timetable',`day:${WEEK.join('/')},subject,start:h,end:h,location,lecturer,type:Lecture/Tutorial/Lab/Clinical/Study/Rest/Other`,{subject:'Course / Activity'});
+DF(2,'Deadlines','title,course,due:d,due time:h,priority:Low/Medium/High,status:Not Started/In Progress/Submitted,notes:t',{notes:'Note'});
+DF(2,'Exams','exam,course,date:d,time:h,venue,topics to revise:l,preparation:l,past questions done:c,confidence:'+N5,{exam:'Exam Name'});
+DF(2,'Academic reflections',`date:d,course,understood well:t,challenged me:t,need to revisit:t,proud of this week:t,mood:${MOODS}`,{'understood well':'What I Learned','challenged me':'What Was Difficult','need to revisit':'What I Will Do Better'});
+DF(2,'Study sessions','course,plan,date:d,duration:n,what i covered:t,focus:'+N5,{plan:'Topic',duration:'Duration In Minutes'});
+DF(2,'Grades','course,type:Quiz/Assignment/Mid-Sem/Exam/Clinical/Other,score:n,total score:n,credit hours:n,grade points:n,date:d,semester',{'grade points':'Grade Points (Optional)'});
+DF(2,'Clinical learning','date:d,area,skill practised,what i observed:t,reflection:t,confidence:'+N5,{area:'Rotation / Unit',reflection:'What I Learned'});
+DF(2,'Grade scale','scale:t',{scale:'Percentage = Grade Point, Separated By Commas'});
+DF(4,'Money goals','title,target amount:m,amount saved:m,target date:d',{'amount saved':'Amount Saved So Far'});
+DF(4,'Income','source:Allowance/Business - Aura & Bloom/Gift/Work/Other,amount:m,date:d,notes:t',{notes:'Note (e.g. From Bloom Board)'});
+DF(4,'Expenses','description,category:Food/Transport/School/Hair & Beauty/Clothes/Data/Airtime & Phone/Health/Church & Giving/Gifts/Business/Other,amount:m,date:d,payment method:Cash/MoMo/Transfer,notes:t',{description:'What I Bought'});
+const CATS=fields('Expenses').find(f=>f.n==='category').o;
+DF(4,'Savings goals','name,target:m,starting amount:m,deadline:d,notes:t',{name:'Savings Name',target:'Target Amount','starting amount':'Amount Saved',deadline:'Target Date'});
+DF(4,'Monthly budget',`category:${CATS},budget amount:m,month:o`);
+DF(4,'Debts','person name,type:I Owe Them/They Owe Me,amount:m,amount paid:m,due date:d,status:Pending/Part Paid/Settled');
+DF(4,'Money wishlist','item,price:m,priority:Low/Medium/High,link,saved towards it:m,bought:c',{link:'Link / Shop'});
+DF(4,'Subscriptions','name,amount:m,how often:Weekly/Monthly/Yearly,next payment date:d');
+DF(4,'Money notes','title,notes:t,date:d',{notes:'Note'});
+DF(1,'Faith check-in','date:d,mood:'+MOODS+',gratitude:t,intention,scripture,what stood out:t,what God is teaching me:t,prayer:t,reflection:t',{intention:'Intention For The Day'});
+DF(1,'Prayers','title,request:t,category:Thanksgiving/Request/Family/School/Business/Health/Future/Other,date:d,answered:c,answered on:d,testimony:t',{title:'Prayer Title',request:'Prayer Note','answered on':'Date Answered'});
+DF(1,'Verses','reference,verse:t,what it means to me:t,theme,date:d',{reference:'Verse Reference (e.g. Philippians 4:13)',verse:'Verse Text',theme:'Category'});
+DF(1,'Monthly spiritual reflection','month:o,learning:t,prayers answered:t,trusting God with:t,gratitude:t,what brought me closer to God:t,carry forward:t',{learning:'What God Taught Me','prayers answered':'Prayers Answered This Month','trusting God with':'What I Am Trusting God For Next Month',gratitude:'Gratitude List'});
+DF(0,'Goals','title,target date:d,milestones:l,category,why it matters:t,celebration:t');
+DF(0,'Habits','habit,paused:c',{habit:'Habit Name'});
+DF(0,'Mood log',`date:d,mood:${MOODS},energy:${N5},notes:t`,{notes:'Note'});
+DF(0,'Routine','time:h,activity,type:Morning/School/Evening/Night');
+DF(0,'Vision cards','photo:p,title,words:t',{words:'Note',photo:'Picture'});
+for(const k of['Soft life goals','Future plans'])DF(0,k,'title,notes:t,target date:d,category,milestones:l',{notes:'Note'});
+DF(0,'Vision reviews','month:o,wins:t,lessons:t,what to improve:t,next month focus:t');
+DF(0,'Quotes','quote:t,who said it');
+CAPF.push('venue','activity','person name','exam','course','habit','subject');
+const load9=load;load=async()=>{await load9();all('Deadlines').forEach(r=>{const x=r.data;x.status=/complet|submit/i.test(x.status)||(!x.status&&x.done)?'Submitted':x.status?tc(x.status):x.status})};
+const saved9=r=>(+r.data['starting amount']||0)+sum(all('Deposits').filter(x=>x.data.goal===r.data.name),'amount');
+const grid=a=>`<div class="mg">${a.map(x=>`<div>${x[0]}<b>${x[1]}</b></div>`).join('')}</div>`;
+const hours=()=>sum(all('Study sessions').filter(r=>r.data.date&&days(r.data.date)>-7&&days(r.data.date)<=0),'duration')/60;
+function gpa(){const sc=(all('Grade scale')[0]?.data.scale||'80=4,75=3.5,70=3,65=2.5,60=2,55=1.5,50=1').split(',').map(x=>x.split('=').map(Number)).sort((a,b)=>b[0]-a[0]),C={};
+all('Grades').forEach(r=>{const d=r.data,c=C[d.course||r.id]||={s:0,t:0,h:0,p:[]};if(+d['total score']){c.s+=+d.score||0;c.t+=+d['total score']}c.h=+d['credit hours']||c.h;if(d['grade points'])c.p.push(+d['grade points'])});
+let a=0,h=0;for(const c of Object.values(C)){const p=c.p.length?c.p.reduce((x,y)=>x+y)/c.p.length:c.t?(sc.find(x=>c.s/c.t*100>=x[0])?.[1]||0):null;if(p!==null&&c.h){a+=p*c.h;h+=c.h}}return h?(a/h).toFixed(2):'—'}
+const topics=c=>{const l=items('Courses',c.data['lecture topics']);return[l.filter(x=>(c.data.ticks||[]).includes(x)).length,l.length]};
+const b9=bcard;bcard=r=>{const d=r.data,k=r.kind;let h=b9(r),x='',btn='';
+for(const f of fields(k).filter(f=>f.t==='l')){h=h.replace(`<div>${lab(k,f.n)}: ${esc(d[f.n])}</div>`,'');const l=split(d[f.n]),n=l.filter(v=>(d.ticks||[]).includes(v)).length;if(l.length)x+=(f.n==='milestones'?bar(Math.round(n/l.length*100)):`<b>${lab(k,f.n)}</b>`)+l.map(v=>`<label><input type="checkbox" data-tick="${r.id}" value="${esc(v)}" ${(d.ticks||[]).includes(v)?'checked':''}> ${esc(v)}</label>`).join('')}
+if(k==='Timetable'&&!d.start&&(d.time||d.session))x+=`<div>${esc(d.time)} ${esc(d.session)}</div>`;
+if(k==='Deadlines'&&d.due&&d.status!=='Submitted')x+=`<b>${days(d.due)<=2?'⚠️ ':''}${left(d.due)}</b>`;
+if(k==='Exams'&&d.date)x+=`<b>${left(d.date)}</b>`;
+if(k==='Grades'&&+d['total score'])x+=`<b>${Math.round(d.score/d['total score']*100)}%</b>`;
+if(k==='Savings goals'){const v=saved9(r);x+=`<div>Saved So Far: ${ghs(v)}</div>${bar(Math.round(v/(+d.target||Infinity)*100))}`;btn=`<button data-money="${r.id}">＋ Add Money</button>`}
+if(k==='Money goals')x+=bar(Math.round((+d['amount saved']||0)/(+d['target amount']||Infinity)*100));
+if(k==='Monthly budget'){const u=sum(inMonth('Expenses',d.month).filter(e=>!d.category||e.data.category===d.category),'amount'),lf=(+d['budget amount']||0)-u;x+=`<div>Spent: ${ghs(u)}<br>Left: ${ghs(lf)}</div>${lf<0?'<span class="pill">⚠️ Over Budget</span>':''}`}
+if(k==='Debts')x+=`<b>Balance Left: ${ghs((d.amount||0)-(d['amount paid']||0))}</b>`;
+if(k==='Money wishlist'&&!d.bought)btn=`<button data-bought="${r.id}">Mark Bought</button>`;
+if(k==='Subscriptions'&&d['next payment date'])btn=`<button data-remind="${r.id}">🔔 Remind Me</button>`;
+if(k==='Prayers'&&(d.answered||d['answered on']))x+='<span class="pill">✨ Answered</span>';
+if(k==='Habits'){const t=today(),mon=shift(t,-((new Date(t+'T12:00').getDay()+6)%7)),wk=DAYS.map((n,i)=>[n,shift(mon,i)]),c=wk.filter(w=>(d.log||[]).includes(w[1])).length;x+=`<div class="wk">${wk.map(w=>`<button data-hd="${r.id}|${w[1]}" class="${(d.log||[]).includes(w[1])?'p':''}">${w[0]}</button>`).join('')}</div><b>${c}/7 days this week</b>`}
+if(k==='Routine'){const on=(d.log||[]).includes(today());btn=`<button data-hd="${r.id}|${today()}">${on?'✓ Done Today':'Mark Done'}</button>`}
+return h.replace('<div class="foot">',()=>x+'<div class="foot">'+btn)};
+const cur={0:'Goals',1:'Check-In',2:'Goals',4:'Goals'};let dayTab=WEEK[(new Date().getDay()+6)%7];
+const T={0:[['Goals','Goals','🎯'],['Habits','Habits','🌿'],['Mood','Mood log','🌤️'],['Routine','Routine','⏰'],['Vision','Vision cards','🖼️'],['Soft Life','Soft life goals','🛁'],['Future','Future plans','🔮'],['Reviews','Vision reviews','📖'],['Favourites','Quotes','💗']],
+1:[['Check-In','Faith check-in','🕊️'],['Prayers','Prayers','🙏'],['Verses','Verses','📜'],['Reflection','Monthly spiritual reflection','🤍']],
+2:[['Goals','Study goals','🎯'],['Courses','Courses','📚'],['Timetable','Timetable','🗓️'],['Assignments','Deadlines','📌'],['Exams','Exams','📝'],['Progress','Topics','📈'],['Reflections','Academic reflections','💭'],['Sessions','Study sessions','⏳'],['Grades','Grades','🏅'],['Clinical','Clinical learning','🩺']],
+4:[['Goals','Money goals','🎯'],['Income','Income','💵'],['Spending','Expenses','🛍️'],['Savings','Savings goals','🐷'],['Budget','Monthly budget','🧾'],['Debts','Debts','🤝'],['Wishlist','Money wishlist','🎀'],['Subscriptions','Subscriptions','🔁'],['Notes','Money notes','🗒️'],['Review','','📊']]};
+const SUB={0:'Becoming Her, One Day At A Time.',1:'Quiet Heart. Steady Faith.',2:'One Topic At A Time. Keep Clinical Notes Anonymous.',4:'Soft With Money. Strong With Boundaries.'};
+const pickFav=k=>{const l=all(k).filter(r=>r.data.fav);return l[Math.floor(Date.now()/36e5)%l.length]?.data};
+function tabs(i){const [name,kind,icon]=T[i].find(t=>t[0]===cur[i]),m=today().slice(0,7);let top='',ex='',list=kind?[...all(kind)]:[],more=[];
+if(i===0){const q=pickFav('Quotes');if(q)top=`<div class="note"><i>${esc(q.quote)}</i><br><small>${esc(q['who said it'])}</small></div>`;
+if(name==='Mood')ex=`<div class="note" style="display:flex;align-items:flex-end;justify-content:space-around;height:150px">${[6,5,4,3,2,1,0].map(n=>{const day_=shift(today(),-n),r=all('Mood log').find(r=>r.data.date===day_)?.data;return`<div><small>${r?.mood?{Joyful:'😊',Calm:'😌',Okay:'🙂',Tired:'😴',Anxious:'😟',Sad:'😢'}[r.mood]||'':''}</small><div style="width:22px;height:${(+r?.energy||0)*16+3}px;background:var(--m);border-radius:8px"></div><small>${DAYS[(new Date(day_+'T12:00').getDay()+6)%7][0]}</small></div>`}).join('')}</div>`}
+if(i===1){const v=pickFav('Verses');if(v)top=`<div class="note"><i>${esc(v.verse)}</i><br><b>${esc(v.reference)}</b></div>`;
+if(name==='Check-In'){const got=new Set(all(kind).map(r=>r.data.date));let n=0,x=got.has(today())?today():shift(today(),-1);while(got.has(x)){n++;x=shift(x,-1)}ex=`<p class="soft" style="text-align:center">🕯️ ${n} day check-in streak</p>`}
+if(name==='Prayers')list.sort((a,b)=>!!(a.data.answered||a.data['answered on'])-!!(b.data.answered||b.data['answered on']))}
+if(i===2){const C=all('Courses'),tt=C.reduce((a,c)=>{const x=topics(c);return[a[0]+x[0],a[1]+x[1]]},[0,0]),A=all('Deadlines');
+const g=all('Study main goal')[0]?.data;top=`<div class="note"><h2>${esc(g?.goal||'Reach A 4.0 GPA')}</h2>${g?.['target date']?'Target: '+day(g['target date']):''}${bar(g?.['progress percent'])}<br><button id="main">Edit</button></div>`+grid([['Topics Done',tt.join('/')],['Assignments Due',A.filter(r=>r.data.status!=='Submitted').length],['Study Hours This Week',hours().toFixed(1)],['Current GPA',gpa()]]);
+if(name==='Timetable'){ex=`<div class="tabs">${WEEK.map(w=>`<button data-day9="${w}" class="${w===dayTab?'p':''}">${w.slice(0,3)}</button>`).join('')}</div>`;list=list.filter(r=>r.data.day===dayTab).sort((a,b)=>String(a.data.start).localeCompare(b.data.start))}
+if(name==='Assignments')list.sort((a,b)=>(a.data.status==='Submitted')-(b.data.status==='Submitted')||String(a.data.due||'9').localeCompare(b.data.due||'9'));
+if(name==='Progress')ex=C.map(c=>{const[a,b]=topics(c);return`<article><b class="ttl">${esc(c.data.course)}</b>${bar(b?Math.round(a/b*100):0)} <small>${a}/${b} topics</small></article>`}).join('')+grid([['Study Hours This Week',hours().toFixed(1)],['Assignments Submitted',A.filter(r=>r.data.status==='Submitted').length]]);
+if(name==='Clinical')ex='<p class="soft">Keep Clinical Notes Anonymous.</p>';
+if(name==='Grades')ex=`<p class="soft"><small>GPA uses your Grade Points if entered, otherwise this scale: ${esc(all('Grade scale')[0]?.data.scale||'80=4, 75=3.5, 70=3, 65=2.5, 60=2, 55=1.5, 50=1')}. Check it matches your school.</small><br><button id="scale">Edit scale</button></p>`}
+if(i===4){const inc=sum(inMonth('Income',m),'amount'),out=sum(inMonth('Expenses',m),'amount'),sv=sum(inMonth('Deposits',m),'amount');
+top=grid([['Income',ghs(inc)],['Spending',ghs(out)],['Saved',ghs(sv)],['Balance',ghs(inc-out-sv)]])+'<p><small>This month. A personal tracker, not financial advice.</small> <button data-priv>Hide amounts</button></p>';
+if(name==='Goals'){const L=all('Long-term money goal')[0]?.data||LONG;ex=`<div class="note">${esc(L.goal)}<br>${ghs(L['target from'])} to ${ghs(L['target to'])}<br><button id="long">Edit</button></div>`}
+if(name==='Savings')ex=grid([['Total Savings',ghs(all('Savings goals').reduce((a,r)=>a+saved9(r),0))]]);
+if(name==='Notes')more=[...all('Financial reflections'),...all('Money check-in'),...all('Balances')];
+if(name==='Review'){const c={};inMonth('Expenses',m).forEach(r=>c[r.data.category||'Other']=(c[r.data.category||'Other']||0)+(+r.data.amount||0));ex=grid([['Total Income',ghs(inc)],['Total Spending',ghs(out)],['Total Saved',ghs(sv)],['Biggest Category',esc(Object.keys(c).sort((a,b)=>c[b]-c[a])[0]||'None Yet')],['Balance',ghs(inc-out-sv)]])}}
+const all_=[...list,...more],cards=all_.map(card).join('');
+return`<h1>${esc(S[i][0])}</h1><p class="sub">${SUB[i]}</p>${top}<div class="tabs">${T[i].map(t=>`<button data-t9="${i}|${t[0]}" class="${t[0]===name?'p':''}">${t[2]} ${t[0]}</button>`).join('')}</div><h2>${name}</h2>${ex}${kind?`<div><input id="flt" placeholder="Filter" aria-label="Filter"><button id="only">${favs?'Show all':'♥ Favourites'}</button></div><button class="p" data-add="${kind}">${name==='Check-In'?'Save Today’s Check-In':'＋ New Entry'}</button>${name==='Vision'?`<div class="pin">${cards}</div>`:cards}${cards||name==='Progress'?'':`<p class="soft" style="text-align:center">${icon}<br>Your little ${name} space is waiting 🌷</p>`}`:''}`}
+const s9=section;section=i=>T[i]?tabs(i):s9(i);
+const form9=form;form=(k,r)=>{if(k==='Faith check-in'&&!r)r=all(k).find(x=>x.data.date===today());if(k==='Timetable'&&!r)r={data:{day:dayTab}};form9(k,r);
+if(k==='Savings goals'&&r?.id)$('#f').elements['starting amount'].value=saved9(r);
+if(k==='Savings goals'&&r?.id){const f=$('#f'),go=f.onsubmit,dep=saved9(r)-(+r.data['starting amount']||0);f.onsubmit=e=>{const i=f.elements['starting amount'],v=i.value;i.value=(+v||0)-dep;go(e);i.value=v}}};
+document.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;const q=t.dataset;
+if(q.t9){const[i,n]=q.t9.split('|');cur[i]=n;return render()}if(q.day9){dayTab=q.day9;return render()}
+if(t.id==='scale')return form('Grade scale',all('Grade scale')[0]||{data:{scale:'80=4,75=3.5,70=3,65=2.5,60=2,55=1.5,50=1'}});
+const id=q.hd?.split('|')[0]||q.money||q.bought||q.remind;if(!id)return;const r=R.find(x=>x.id===id),d=r.data,y=scrollY;
+try{if(q.hd){const x=q.hd.split('|')[1],l=d.log||[];await save(r.kind,{...d,log:l.includes(x)?l.filter(v=>v!==x):[...l,x]},id)}
+else if(q.money){const a=+prompt('How much are you adding? (GH₵)');if(!(a>0))return;await save('Deposits',{date:today(),goal:d.name,amount:String(a)})}
+else if(q.bought){await save(r.kind,{...d,bought:true},id);if(confirm('Add this to Spending too?'))await save('Expenses',{description:d.item,amount:d.price,date:today(),category:'Other'})}
+else{await save('Reminders',{title:d.name+' Renews Tomorrow',category:'Payment',date:shift(d['next payment date'],-1),time:'09:00',repeat:d['how often']||'Once','remind me':'At The Time',from:today()});alert('Reminder added for the day before.')}
+await refresh();scrollTo(0,y)}catch(err){alert('Not saved: '+err.message)}});
 (async()=>{if(!window.GB.url){$('#v').textContent='Almost there: add your two Supabase values to config.js (see the guide).';return}
 db=supabase.createClient(GB.url,GB.key);
 db.auth.onAuthStateChange(ev=>{if(ev==='PASSWORD_RECOVERY')setTimeout(async()=>{const p=prompt('Choose a new password (8 or more characters)');if(p){const{error}=await db.auth.updateUser({password:p});alert(error?error.message:'Password changed.')}})});
