@@ -27,6 +27,7 @@ h3{margin-top:26px;text-align:center;font-style:italic;color:var(--br)}
 #res button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--r);border-radius:0;font:1.15rem 'Playfair Display',serif;color:var(--e);margin:0;padding:13px 6px}
 #res button::before{content:'❀';color:var(--m);margin-right:12px}
 @media(prefers-reduced-motion:no-preference){.note{animation:in .5s ease}@keyframes in{from{opacity:0;transform:translateY(5px)}}}
+input,select,textarea,fieldset{max-width:100%;min-width:0}input[type=date],input[type=month]{-webkit-appearance:none;appearance:none;display:block;min-height:46px}body{overflow-x:hidden}
 </style></head><body><main id="v">Opening your little world…</main><nav id="n" hidden></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
@@ -100,11 +101,11 @@ function render(){$('#n').hidden=false;$('#n').innerHTML=[['home','Home'],['expl
 $('#v').innerHTML=page==='home'?home():page==='explore'?`<h1>My World</h1><input id="q" placeholder="Search pages and entries" aria-label="Search"><div id="res">${S.map((_,i)=>open(i)).join('')}</div>`:section(+page)}
 function form(k,r){const d=r?.data||{};$('#v').innerHTML=`<h2>${k}</h2><form id="f">${fields(k).map(f=>{const v=esc(d[f.n]??(f.t==='d'&&f.n==='date'?today():'')),a=`name="${f.n}"`;let i;
 if(f.t==='x')return`<fieldset><legend>Choose from my closet</legend>${all('My closet').map(c=>`<label><input type="checkbox" data-pick value="${c.id}" ${(d[f.n]||[]).includes(c.id)?'checked':''}> ${thumb(c)} ${esc(c.data.name)}</label>`).join('')||'Add clothes to My closet first.'}</fieldset>`;if(f.t==='t')i=`<textarea ${a} rows="4">${v}</textarea>`;else if(f.t==='p')i=`<input ${a} type="file" accept="image/*">${d[f.n]?`<input type="checkbox" name="rm ${f.n}"> Remove current photo`:''}`;else if(f.t==='c')i=`<input ${a} type="checkbox" ${d[f.n]?'checked':''}>`;
-else if(f.t==='ref'||f.o?.includes('/')){const o=f.t==='ref'?all(f.o).map(x=>x.data.name):f.o.split('/');i=`<select ${a}><option></option>${o.map(x=>`<option ${x===d[f.n]?'selected':''}>${esc(x)}</option>`).join('')}</select>`}
-else i=`<input ${a} value="${v}" type="${{d:'date',n:'number',m:'number'}[f.t]||'text'}" step="any">`;return`<label>${f.n}${i}</label>`}).join('')}<button class="p">Save</button><button type="button" data-go="${page}">Cancel</button></form>`;scrollTo(0,0);
+else if(f.t==='ref'||f.o?.includes('/')){const o=f.t==='ref'?all(f.o).map(x=>x.data.name):f.o.split('/');if(d[f.n]&&!o.includes(d[f.n]))o.push(d[f.n]);i=`<select ${a}><option></option>${o.map(x=>`<option ${x===d[f.n]?'selected':''}>${esc(x)}</option>`).join('')}</select>`}
+else i=`<input ${a} value="${v}" type="${{d:'date',o:'month',n:'number',m:'number'}[f.t]||'text'}" step="any">`;return`<label>${f.n}${i}</label>`}).join('')}<button class="p">Save</button><button type="button" data-go="${page}">Cancel</button></form>`;scrollTo(0,0);
 $('#f').onsubmit=async e=>{e.preventDefault();const btn=e.target.querySelector('.p');btn.disabled=true;const el=e.target.elements,n={...d},old=[],up=[];
 try{for(const f of fields(k)){const i=el[f.n];if(f.t==='x')n[f.n]=[...e.target.querySelectorAll('[data-pick]:checked')].map(v=>v.value);else if(f.t==='p'){const file=i.files[0];if(el['rm '+f.n]?.checked||file){if(d[f.n])old.push(d[f.n].slice(4));n[f.n]=''}if(file){const p=await upload(file);up.push(p);n[f.n]='img:'+p}}else n[f.n]=f.t==='c'?i.checked:i.value}
-if(k==='Sales'&&!n.total){const p=all('Products').find(x=>x.data.name===n.product);if(p)n.total=Math.max(0,(p.data['selling price']||0)*(n.quantity||0)-(n.discount||0))}if(k==='Deadlines'){n.done=n.status==='Completed';if(n.done&&!n.doneAt)n.doneAt=today()}for(const p of['progress percent','revision percent'])if(n[p])n[p]=String(Math.min(100,Math.max(0,n[p])));await save(k,n,r?.id);if(old.length)await db.storage.from('photos').remove(old);await refresh()}catch(err){if(up.length)db.storage.from('photos').remove(up);btn.disabled=false;alert('Not saved. Your words are still here. '+err.message)}}}
+if(k==='Sales'&&(n['selling price']||!n.total)){const p=all('Products').find(x=>x.data.name===n.product);if(p)n['selling price']=n['selling price']||p.data['selling price'];n.total=Math.max(0,(n['selling price']||0)*(n.quantity||0)-(n.discount||0))}if(k==='Deadlines'){n.done=n.status==='Completed';if(n.done&&!n.doneAt)n.doneAt=today()}for(const p of['progress percent','revision percent'])if(n[p])n[p]=String(Math.min(100,Math.max(0,n[p])));if(k==='Sales'&&n['selling price'])n.total=String(Math.max(0,n['selling price']*(n.quantity||0)-(n.discount||0)));await save(k,n,r?.id);if(old.length)await db.storage.from('photos').remove(old);await refresh()}catch(err){if(up.length)db.storage.from('photos').remove(up);btn.disabled=false;alert('Not saved. Your words are still here. '+err.message)}}}
 async function upload(file){const img=await createImageBitmap(file),s=Math.min(1,1600/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=img.width*s;c.height=img.height*s;c.getContext('2d').drawImage(img,0,0,c.width,c.height);
 const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.85)),{data:{user}}=await db.auth.getUser(),path=`${user.id}/${crypto.randomUUID()}.jpg`,{error}=await db.storage.from('photos').upload(path,blob);if(error)throw error;return path}
 async function save(kind,data,id){const q=db.from('records'),{error}=await(id?q.update({data}).eq('id',id):q.insert({kind,data}));if(error)throw error}
@@ -254,6 +255,48 @@ const job={addpri:['newpri','Priorities','priority'],savewf:['wf','Weekly focus'
 const[box,kind,key]=job,v=$('#'+box).value.trim();if(!v)return alert('Write something first.');t.disabled=true;
 const old=kind==='Weekly focus'?all(kind)[0]:kind==='Daily reflections'?all(kind).find(r=>r.data.date===today()):null;
 try{await save(kind,{...old?.data,[key]:v,...(kind==='Daily reflections'?{date:today()}:{})},old?.id);delete drafts[box];await refresh()}catch(err){t.disabled=false;alert('Not saved: '+err.message)}});
+// Bloom Board and Finances upgrade
+const def=(i,name,spec)=>{const c=S[i][2],j=c.findIndex(x=>x.split('|')[0]===name);if(j<0)c.push(name+'|'+spec);else c[j]=name+'|'+spec};
+def(3,'Business goals','goal,target date:d,progress percent:n');
+def(3,'Sales','date:d,product,quantity:n,selling price:m,discount:m,total:m,payment:Paid/Pending,delivery:Pending/Delivered,notes:t');
+def(3,'Orders','customer name,product,quantity:n,amount:m,status:Pending/Paid/Delivered/Cancelled,date:d');
+def(3,'Business expenses','date:d,description,category:Stock purchase/Packaging/Transport/Delivery/Marketing/Data/Other,amount:m,notes:t');
+def(3,'Restock plans','product,quantity needed:n,estimated cost:m,priority:Low/Medium/High');
+def(3,'Content calendar','date:d,platform,content idea:t,status:Idea/Drafted/Scheduled/Posted');
+for(const k of['Marketing ideas','Customer requests','Monthly performance','Business lessons'])def(3,k,'date:d,notes:t');
+def(4,'Monthly budget','month:o,budget amount:m');def(4,'Income','date:d,source,category,amount:m');
+def(4,'Expenses','date:d,description,category:Food/Transport/Data/School/Self-care/Clothing/Sewing/Business/Contributions/Gifts/Dates/Enjoyment/Other,amount:m,notes:t');
+def(4,'Long-term money goal','goal,target from:m,target to:m,by:d');def(4,'Financial reflections','date:d,reflection:t');
+const LONG={goal:'Build personal and business money',['target from']:'5000',['target to']:'10000',by:'2027-12-31'};
+let bm=today().slice(0,7),fm=bm;
+const saved=r=>(+r.data['starting amount']||0)+sum(all('Deposits').filter(x=>x.data.goal===r.data.name),'amount');
+const remain=p=>(+p.data.quantity||0)-sum(all('Sales').filter(x=>x.data.product===p.data.name),'quantity');
+const c5=card;card=r=>{let h=c5(r),d=r.data,x='';
+if(r.kind==='Products')x=`<div>Profit per item ${ghs((d['selling price']||0)-(d['cost price']||0))}</div>`;
+if(r.kind==='Business goals')x=bar(d['progress percent']);
+if(r.kind==='Savings goals')x=+d.target?`<div>${Math.round(saved(r)/d.target*100)}% saved</div>`:'<div>No target set yet</div>';
+if(r.kind==='Monthly budget'){const u=sum(inMonth('Expenses',d.month),'amount'),b=+d['budget amount']||0;x=`<div>Spent ${ghs(u)}<br>Remaining ${ghs(b-u)}</div>${bar(b?Math.round(u/b*100):0)}`}
+return h.replace(/(<article[^>]*>)/,m=>m+x)};
+const inMonth=(k,m)=>all(k).filter(r=>m&&String(r.data.date||'').startsWith(m));
+const blk=(t,k,l=all(k))=>`<h2>${t}</h2><button class="p" data-add="${k}">Add</button>${l.map(card).join('')||'<p>Nothing added yet.</p>'}`;
+const head=(t,sub)=>`<h1>${t}</h1><p class="sub">${sub}</p><input id="flt" placeholder="Filter this page" aria-label="Filter this page"><button id="only">${favs?'Show all':'Show favourites'}</button>`;
+const pick=(id,v)=>`<label>Month<input type="month" id="${id}" value="${v}"></label>`;
+function bloom(){const P=all('Products'),sales=all('Sales'),paid=sales.filter(r=>r.data.payment!=='Pending'),E=all('Business expenses'),rev=sum(paid,'total'),cogs=paid.reduce((a,r)=>a+(r.data.quantity||0)*(P.find(p=>p.data.name===r.data.product)?.data['cost price']||0),0),old=all('Orders and content');
+return head('The Bloom Board','Aura & Bloom by Dita. Glow gently. Bloom beautifully.')+pick('bm',bm)+`<div class="note">Total revenue (paid sales) ${ghs(rev)}<br>Total expenses ${ghs(sum(E,'amount'))}<br><b>Estimated profit ${ghs(rev-cogs-sum(E.filter(r=>r.data.category!=='Stock purchase'),'amount'))}</b><br>Sales this month ${ghs(sum(inMonth('Sales',bm),'total'))}<br>Stock value at cost ${ghs(P.reduce((a,p)=>a+Math.max(0,remain(p))*(p.data['cost price']||0),0))}<br><small>Profit takes off the cost of items sold and non-stock expenses. Orders are for tracking: record the sale too to count it. “Quantity” is all units stocked.</small></div>`
++blk('Business goals','Business goals')+blk('Products and inventory','Products')+blk('Sales records','Sales')+blk('Orders','Orders')+blk('Expenses','Business expenses')+blk('Restocking plans','Restock plans')+blk('Content calendar','Content calendar')
++['Marketing ideas','Customer requests','Monthly performance','Business lessons'].map(k=>blk(k,k)).join('')+(old.length?blk('Older orders and content','Orders and content'):'')}
+function money(){const G=all('Savings goals'),total=G.reduce((a,r)=>a+saved(r),0),g=all('Long-term money goal')[0],L=g?.data||LONG,cats={};
+inMonth('Expenses',fm).forEach(r=>{const c=r.data.category||'Other';cats[c]=(cats[c]||0)+(+r.data.amount||0)});
+return head('Pretty Little Finances','Save first, spend kindly. A personal tracker, not financial advice.')+'<button data-priv>Hide or show amounts</button>'
++`<div class="note"><h2>${esc(L.goal)}</h2>${ghs(L['target from'])} to ${ghs(L['target to'])} by ${esc(L.by)}<br>Total savings ${ghs(total)}<br>${bar(Math.round(total/(+L['target from']||1)*100))} of the lower target<br><button id="long">Edit goal</button></div>`
++pick('fm',fm)+`<div class="note">Income ${ghs(sum(inMonth('Income',fm),'amount'))}<br>Spent ${ghs(sum(inMonth('Expenses',fm),'amount'))}${Object.entries(cats).map(([c,v])=>`<br><small>${esc(c)}: ${ghs(v)}</small>`).join('')}</div>`
++blk('Monthly budget','Monthly budget')+blk('Income records','Income')+blk('Expense records','Expenses')+blk('Savings tracker','Savings goals')
++['Emergency fund','Business capital'].filter(n=>!G.some(r=>r.data.name===n)).map(n=>`<article>${n}<br><small>Suggested goal, nothing saved yet</small><br><button data-seed="${n}">Set up</button></article>`).join('')
++blk('Savings deposits','Deposits')+blk('Balances','Balances')+blk('Financial reflections','Financial reflections')+blk('Money check-in','Money check-in')}
+const s5=section;section=i=>i===3?bloom():i===4?money():s5(i);
+document.addEventListener('change',e=>{const t=e.target;if(t.id==='bm'&&t.value){bm=t.value;render()}if(t.id==='fm'&&t.value){fm=t.value;render()}});
+document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
+if(t.id==='long')form('Long-term money goal',all('Long-term money goal')[0]||{data:LONG});if(t.dataset.seed)form('Savings goals',{data:{name:t.dataset.seed}})});
 (async()=>{if(!window.GB.url){$('#v').textContent='Almost there: add your two Supabase values to config.js (see the guide).';return}
 db=supabase.createClient(GB.url,GB.key);
 db.auth.onAuthStateChange(ev=>{if(ev==='PASSWORD_RECOVERY')setTimeout(async()=>{const p=prompt('Choose a new password (8 or more characters)');if(p){const{error}=await db.auth.updateUser({password:p});alert(error?error.message:'Password changed.')}})});
