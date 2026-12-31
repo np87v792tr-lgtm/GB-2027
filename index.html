@@ -1,0 +1,119 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><title>Gracefully Becoming — 2027</title>
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon.png">
+<link href="https://fonts.googleapis.com/css2?family=Caveat&family=Cormorant+Garamond:ital@1&family=DM+Sans:wght@400;600&family=Playfair+Display&display=swap" rel="stylesheet">
+<style>
+:root{--c:#FFF9F5;--b:#F6E4E8;--r:#DCA8B4;--m:#B77E88;--br:#795247;--e:#382923}
+*{box-sizing:border-box}body{margin:0;background:var(--c);color:var(--e);font:16px/1.55 'DM Sans',sans-serif}
+main{max-width:640px;margin:auto;padding:calc(20px + env(safe-area-inset-top)) 18px 110px}
+h1,h2,h3{font-family:'Playfair Display',serif;font-weight:400;line-height:1.2;margin:.6em 0 .3em}h1{font-size:2.5rem}
+.sub{font:italic 1.3rem 'Cormorant Garamond',serif;color:var(--br);margin:0 0 16px}.hand{font:1.5rem Caveat,cursive;color:var(--br)}
+input,select,textarea{width:100%;font:inherit;padding:11px;border:1px solid var(--r);border-radius:6px;background:#fff;color:var(--e)}input[type=checkbox]{width:22px;height:22px}
+label{display:block;margin:10px 0;text-transform:capitalize}
+button{font:inherit;min-height:44px;padding:8px 16px;border:1px solid var(--br);border-radius:30px;background:transparent;color:var(--br);cursor:pointer;margin:4px 4px 4px 0}
+.p{background:var(--br);color:#fff}article{border-top:1px solid var(--r);padding:14px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.note{background:var(--b);padding:16px;border-radius:4px 18px 4px 4px;margin:10px 0}
+img{max-width:100%;border:8px solid #fff;border-bottom-width:24px;box-shadow:0 3px 12px #38292322}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;justify-content:space-around;background:var(--b);padding:4px 4px env(safe-area-inset-bottom)}nav button{border:0;margin:0;padding:8px}
+.private .money{filter:blur(7px)}progress{width:100%;accent-color:var(--m)}
+</style></head><body><main id="v">Opening your little world…</main><nav id="n" hidden></nav>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
+<script>
+// Each list: "Name|field,field". :d date :n number :m GHS :t long text :p photo :c done :a/b choices
+const P='photo:p',N='notes:t',D='date:d';
+const S=[
+['The Vision Edit','Where you are headed.',['Goals|title,category,why it matters:t,target date:d,milestones:t,progress percent:n,status:Dreaming/Growing/Complete,celebration:t','Vision cards|title,words:t,'+P]],
+['Rooted in Him','Quiet time, in your own words.',['Faith check-in|'+D+',scripture,what stood out:t,what God is teaching me:t,prayer:t,gratitude:t,reflection:t','Prayers|title,request:t,'+D+',reflection:t,answered on:d','Verses|reference,verse:t,theme','Monthly spiritual reflection|month,what brought me closer to God:t,gratitude:t,learning:t,trusting God with:t,carry forward:t']],
+['The Study Edit','One topic at a time. Keep clinical notes anonymous.',['Courses|course,lecturer,semester,'+N,'Topics|topic,course,status:To study/Revise/Complete,'+N,'Deadlines|title,course,due:d,done:c','Study sessions|'+D+',course,plan:t,done:c','Grades|course,semester,credit hours:n,grade,grade points:n,assessment score:n,exam score:n','Clinical learning|area,reflection:t']],
+['The Bloom Board','Aura & Bloom by Dita. Glow gently. Bloom beautifully.',['Products|name,category,cost price:m,selling price:m,quantity:n,restock at:n,supplier,'+P+','+N,'Sales|'+D+',product>Products,quantity:n,total:m,payment:Paid/Pending,delivery:Pending/Delivered,'+N,'Business expenses|'+D+',category,amount:m,'+N,'Orders and content|title,caption:t,planned for:d,done:c,'+P,'Bloom Bites (paused)|idea,licensing research:t']],
+['Pretty Little Finances','Save first, spend kindly. A personal tracker, not financial advice.',['Savings goals|name,target:m,starting amount:m,deadline:d,'+N,'Deposits|'+D+',goal>Savings goals,amount:m','Income|'+D+',source,amount:m','Expenses|'+D+',category,amount:m,'+N,'Balances|account,amount:m','Money check-in|month,reflection:t']],
+['Taking Care of Her','All fields are optional. See a health professional about persistent or worrying symptoms.',['Wellness check-in|'+D+',energy,sleep,water,meals,movement,mood,how my body feels:t,'+N,'Appointments|title,'+D+','+N]],
+['The Glow Edit','Care, not correction.',['Routines|step,time:Morning/Evening,product,frequency,'+N,'Beauty inventory|product,category,opened:d,expiry:d,repurchase:c','Glow moments|'+D+',caption:t,'+P]],
+['Come Here When Life Feels Heavy','You do not have to carry everything at once.',['Gentle check-in|what feels heavy:t,what I can control:t,what can wait:t,what I need:t,what I would tell someone I love:t','Trusted people|name,how to reach them']],
+['My Cup Matters Too','You matter as well.',['Acts of care|'+D+',act:Rested/Ate properly/Drank water/Prayed/Time for myself/Set a boundary/Joy/Asked for support/Kind words/Priority done,'+N,'Boundaries journal|area,reflection:t']],
+['You, Me & Everything Ahead','Your private scrapbook.',['Memories|'+D+',memory:t,what made it special:t,'+P,'Date plans|idea,'+D+',budget:m,'+N,'Anniversary checklist|item,done:c,'+N]],
+['The People I Call Home','The ones who feel mutual.',['People|name,relationship,birthday:d,gift idea,'+N+','+P,'Reflections|title,reflection:t']],
+['The Wardrobe Diaries','Begin with what you already own.',['My closet|name,category:Tops/Trousers/Skirts/Dresses/Sets/Outerwear/Shoes/Bags/Jewellery/Accessories/Sleepwear/Other,colour,size,occasion,handmade:c,last worn:d,'+P,'Outfits|name,pieces:t,planned for:d,occasion,worn:c,'+P,'Wishlist|item,price:m,priority,reason:t,bought:c,'+P]],
+['Made by Me','Your sewing journey.',['Skills|skill,done:c','Patterns|name,garment,sizes,measurements:t,'+P,'Projects|name,pattern,materials:t,cost:m,target:d,progress percent:n,'+P]],
+['The Creator Diaries','Private ideas. Nothing posts itself.',['Ideas|title,caption:t,shot plan:t,filming:d,status:Idea/Filmed/Edited/Posted,'+P]],
+['Between the Pages','Your bookshelf.',['Books|title,author,shelf:Want to read/Reading/Finished/Paused/Favourite,pages:n,current page:n,rating:n,quotes and notes:t']],
+['Dating Myself','Enjoy your own company.',['Solo dates|idea,'+D+',budget:m,location,outfit,reflection:t,done:c,'+P]],
+['Beyond My Little World','Ghana first, then further.',['Places|place,country,why:t,budget:m,desired date:d,status,'+P]],
+['A Little Taste of Life','Joy without guilt.',['Little joys|joy,'+N+','+P]],
+['Life Lately','Your visual diary.',['Journal|'+D+',title,mood,what happened:t,what I learned:t,tags,favourite:c,'+P]],
+['The Road to 25','Twenty-five, God willing.',['Birthday plans|item,category,estimated cost:m,order by:d,arrived:d,done:c,'+N+','+P,'Guests|name,invited:c']],
+['The Becoming Garden','Rest is part of growth.',[]],
+['The Happiness Jar','Your good things, kept.',['Joys|'+D+',joy:t,favourite:c,'+P]],
+['Little Things, Big Wins','Only real ones.',['Wins|win,'+D+',category,why it matters:t,'+P]],
+['The Daily Becoming','Let today be enough.',['Tasks|title,due:d,priority:Top three/Other,done:c,'+N,'Habits|habit,paused:c','Today|'+D+',mood,intention,gratitude:t,evening reflection:t']],
+['The Monthly Reset','Begin again, gently.',['Monthly resets|month:January/February/March/April/May/June/July/August/September/October/November/December,theme,priorities:t,letting go:t,looking forward to:t,reflection:t,'+P]],
+['A Year of Becoming','Look how far you have come.',['Time capsule|title,letter to future me:t,'+P]],
+['Settings, Privacy and Backup','Make it yours.',['My details|display name,birthday:d,relationship start:d,monthly focus,cover:p']]];
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let db,R=[],urls={},page='home';
+const all=k=>R.filter(r=>r.kind===k),set=()=>all('My details')[0]?.data||{};
+const today=()=>new Date().toLocaleDateString('en-CA');
+const days=d=>Math.round((Date.parse(d)-Date.parse(today()))/864e5);
+const ghs=n=>`<span class="money">GHS ${(+n||0).toFixed(2)}</span>`,sum=(a,f)=>a.reduce((t,r)=>t+(+r.data[f]||0),0);
+const fields=k=>S.flatMap(s=>s[2]).find(c=>c.split('|')[0]===k).split('|')[1].split(',').map(f=>{const m=f.match(/^([^:>]+)([:>])?(.*)$/);return{n:m[1],t:m[2]==='>'?'ref':m[3]||'text',o:m[3]}});
+async function load(){R=[];for(let i=0;;i+=1000){const{data,error}=await db.from('records').select('*').order('created_at',{ascending:false}).range(i,i+999);if(error)throw error;R.push(...data);if(data.length<1000)break}
+const paths=R.flatMap(r=>Object.values(r.data).filter(v=>String(v).startsWith('img:')).map(v=>v.slice(4)));urls={};
+if(paths.length){const{data}=await db.storage.from('photos').createSignedUrls(paths,3600);data?.forEach(x=>urls['img:'+x.path]=x.signedUrl)}}
+function card(r){const d=r.data,k=r.kind;let h=fields(k).map(f=>{const v=d[f.n];if(!v)return'';if(f.t==='p')return urls[v]?`<a href="${urls[v]}" target="_blank"><img src="${urls[v]}" alt="Your photo"></a><br>`:'';return`<div><small>${f.n}</small> ${f.t==='m'?ghs(v):f.t==='c'?'Yes':esc(v)}</div>`}).join('');
+if(k==='Savings goals'){const have=(+d['starting amount']||0)+sum(all('Deposits').filter(x=>x.data.goal===d.name),'amount');h+=`<progress max="${+d.target||1}" value="${have}"></progress>${ghs(have)} saved, ${ghs(Math.max(0,d.target-have))} to go<br>`}
+if(k==='Books'&&+d.pages)h+=`<progress max="${+d.pages}" value="${+d['current page']||0}"></progress>`;
+if(k==='Habits'){const done=d.log||[];h+=`<div>${done.filter(x=>days(x)>-7).length} times in the last 7 days</div><button data-habit="${r.id}">${done.includes(today())?'Undo today':'Done today'}</button>`}
+if(fields(k).some(f=>f.n==='done'))h+=`<button data-done="${r.id}">${d.done?'Mark not done':'Complete'}</button>`;
+return`<article>${h}<button data-edit="${r.id}">Edit</button><button data-del="${r.id}">Delete</button></article>`}
+const open=n=>`<button data-go="${n}">${esc(S[n][0])}</button>`;
+function home(){const s=set(),b=s.birthday||'2027-12-13',start=s['relationship start']||'2026-03-08';
+let a=new Date(start+'T12:00');do a.setFullYear(a.getFullYear()+1);while(days(a.toLocaleDateString('en-CA'))<0);
+const lines=['Welcome back to your little world.','You are allowed to begin again.','Little by little is still becoming.','Grace looks beautiful on you.'],h=new Date().getHours();
+const tasks=all('Tasks').filter(r=>!r.data.done&&(!r.data.due||r.data.due<=today())),j=all('Journal')[0];
+return`<p class="hand">Good ${h<12?'morning':h<17?'afternoon':'evening'}, ${esc(s['display name']||'lovely')}</p><h1>Gracefully Becoming</h1><p class="sub">2027: a year of becoming, gently and intentionally.</p>${urls[s.cover]?`<img src="${urls[s.cover]}" alt="My cover">`:`<button data-go="26">Add my cover photograph</button>`}
+<p>${new Date().toDateString()}. ${lines[new Date().getDate()%4]}</p>
+<div class="note">${days(b)} days to my birthday<br>${days(a.toLocaleDateString('en-CA'))} days to our anniversary<br>${days(today())-days(start)} days together<br>${s['monthly focus']?'Focus: '+esc(s['monthly focus']):''}</div>
+<h2>Today</h2>${tasks.map(card).join('')||'<p>Nothing waiting. Plant one small intention.</p>'}<button class="p" data-add="Tasks">Add a task</button>
+<h2>Latest journal</h2>${j?card(j):'<p>Your story is waiting to be written.</p>'}
+<h2>Quick add</h2>${['Journal','Deposits','Expenses','Sales','Joys','Goals','My closet','Faith check-in'].map(k=>`<button data-add="${k}">${k}</button>`).join('')}
+<h2>My places</h2>${[23,7,8,4,3].map(open).join('')}`}
+function section(i){const[t,sub,cols]=S[i];let x='';
+if(i===2){const g=all('Grades').filter(r=>r.data['grade points']!==undefined&&r.data['grade points']!==''),cr=sum(g,'credit hours');if(cr)x=`<div class="note">GPA ${(g.reduce((a,r)=>a+r.data['grade points']*r.data['credit hours'],0)/cr).toFixed(2)}<br><small>Credit-weighted average of the grade points you entered, across all semesters.</small></div>`}
+if(i===4)x=`<div class="note">Recorded balances ${ghs(sum(all('Balances'),'amount'))}<br><small>Only your Balances entries count, so nothing is counted twice.</small><br>Income ${ghs(sum(all('Income').filter(r=>r.data.date?.startsWith(today().slice(0,7))),'amount'))} and spending ${ghs(sum(all('Expenses').filter(r=>r.data.date?.startsWith(today().slice(0,7))),'amount'))} this month</div>`;
+if(i===21)x=`<button class="p" id="joy">Remind me of something good</button><div id="good"></div>`;
+if(i===20)x='<div class="note">Your garden will be planted in Part 2.</div>';
+if(i===26)x=`<button data-priv>Hide or show amounts</button><button id="exp">Export my records</button><button id="out">Lock and log out</button><p>Export holds your written records, not photo files.</p>`;
+return`<h1>${esc(t)}</h1><p class="sub">${sub}</p>${x}${cols.map(c=>{const k=c.split('|')[0],l=all(k);return`<h2>${k}</h2>${!(i===26&&l.length)?`<button class="p" data-add="${k}">Add</button>`:''}${l.map(card).join('')||'<p>Nothing here has to be perfect.</p>'}`}).join('')}`}
+function render(){$('#n').hidden=false;$('#n').innerHTML=[['home','Home'],['explore','My World'],[23,'Today'],[18,'Journal'],[26,'Settings']].map(a=>`<button data-go="${a[0]}">${a[1]}</button>`).join('');
+$('#v').innerHTML=page==='home'?home():page==='explore'?`<h1>My World</h1><input id="q" placeholder="Search pages and entries" aria-label="Search"><div id="res">${S.map((_,i)=>open(i)).join('')}</div>`:section(+page)}
+function form(k,r){const d=r?.data||{};$('#v').innerHTML=`<h2>${k}</h2><form id="f">${fields(k).map(f=>{const v=esc(d[f.n]??(f.t==='d'&&f.n==='date'?today():'')),a=`name="${f.n}"`;let i;
+if(f.t==='t')i=`<textarea ${a} rows="4">${v}</textarea>`;else if(f.t==='p')i=`<input ${a} type="file" accept="image/*">${d[f.n]?`<input type="checkbox" name="rm ${f.n}"> Remove current photo`:''}`;else if(f.t==='c')i=`<input ${a} type="checkbox" ${d[f.n]?'checked':''}>`;
+else if(f.t==='ref'||f.o?.includes('/')){const o=f.t==='ref'?all(f.o).map(x=>x.data.name):f.o.split('/');i=`<select ${a}><option></option>${o.map(x=>`<option ${x===d[f.n]?'selected':''}>${esc(x)}</option>`).join('')}</select>`}
+else i=`<input ${a} value="${v}" type="${{d:'date',n:'number',m:'number'}[f.t]||'text'}" step="any">`;return`<label>${f.n}${i}</label>`}).join('')}<button class="p">Save</button><button type="button" data-go="${page}">Cancel</button></form>`;scrollTo(0,0);
+$('#f').onsubmit=async e=>{e.preventDefault();const btn=e.target.querySelector('.p');btn.disabled=true;const el=e.target.elements,n={...d},old=[],up=[];
+try{for(const f of fields(k)){const i=el[f.n];if(f.t==='p'){const file=i.files[0];if(el['rm '+f.n]?.checked||file){if(d[f.n])old.push(d[f.n].slice(4));n[f.n]=''}if(file){const p=await upload(file);up.push(p);n[f.n]='img:'+p}}else n[f.n]=f.t==='c'?i.checked:i.value}
+await save(k,n,r?.id);if(old.length)await db.storage.from('photos').remove(old);await refresh()}catch(err){if(up.length)db.storage.from('photos').remove(up);btn.disabled=false;alert('Not saved. Your words are still here. '+err.message)}}}
+async function upload(file){const img=await createImageBitmap(file),s=Math.min(1,1600/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=img.width*s;c.height=img.height*s;c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.85)),{data:{user}}=await db.auth.getUser(),path=`${user.id}/${crypto.randomUUID()}.jpg`,{error}=await db.storage.from('photos').upload(path,blob);if(error)throw error;return path}
+async function save(kind,data,id){const q=db.from('records'),{error}=await(id?q.update({data}).eq('id',id):q.insert({kind,data}));if(error)throw error}
+async function refresh(){await load();render()}
+document.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset,find=id=>R.find(r=>r.id===id);
+try{if(d.go!==undefined){page=d.go;render();scrollTo(0,0)}else if(d.add)form(d.add);else if(d.edit)form(find(d.edit).kind,find(d.edit));
+else if(d.del&&confirm('Delete this for good?')){const r=find(d.del),{error}=await db.from('records').delete().eq('id',r.id);if(error)throw error;const p=Object.values(r.data).filter(v=>String(v).startsWith('img:')).map(v=>v.slice(4));if(p.length)await db.storage.from('photos').remove(p);await refresh()}
+else if(d.done){const r=find(d.done);await save(r.kind,{...r.data,done:!r.data.done},r.id);await refresh()}
+else if(d.habit){const r=find(d.habit),l=r.data.log||[],n=today();await save(r.kind,{...r.data,log:l.includes(n)?l.filter(x=>x!==n):[...l,n]},r.id);await refresh()}
+else if('priv'in d)document.body.classList.toggle('private');
+else if(t.id==='joy'){const l=all('Joys');$('#good').innerHTML=l.length?`<div class="note">${esc(l[Math.random()*l.length|0].data.joy)}</div>`:'<p>Add your first little memory below.</p>'}
+else if(t.id==='exp'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(R,null,2)],{type:'application/json'}));a.download=`becoming-backup-${today()}.json`;a.click()}
+else if(t.id==='out'){await db.auth.signOut();location.reload()}}catch(err){alert('That did not work: '+err.message)}});
+document.addEventListener('input',e=>{if(e.target.id!=='q')return;const q=e.target.value.toLowerCase();$('#res').innerHTML=S.map((s,i)=>s[0].toLowerCase().includes(q)?open(i):'').join('')+(q?R.filter(r=>JSON.stringify(r.data).toLowerCase().includes(q)).map(card).join(''):'')});
+function login(msg=''){$('#n').hidden=true;$('#v').innerHTML=`<h1>Gracefully Becoming</h1><p class="sub">Your little world is locked.</p><form id="l"><label>Email<input name="email" type="email" required autocomplete="username"></label><label>Password<input name="pw" type="password" autocomplete="current-password"></label><button class="p">Log in</button><button type="button" id="forgot">Reset password</button></form><p>${esc(msg)}</p>`;
+const f=$('#l');f.onsubmit=async e=>{e.preventDefault();const{error}=await db.auth.signInWithPassword({email:f.email.value,password:f.pw.value});if(error)login(error.message);else refresh().catch(x=>login(x.message))};
+$('#forgot').onclick=async()=>{if(!f.email.value)return alert('Type your email first.');const{error}=await db.auth.resetPasswordForEmail(f.email.value,{redirectTo:location.origin+location.pathname});login(error?error.message:'Check your email for the reset link.')}}
+(async()=>{if(!window.GB.url){$('#v').textContent='Almost there: add your two Supabase values to config.js (see the guide).';return}
+db=supabase.createClient(GB.url,GB.key);
+db.auth.onAuthStateChange(ev=>{if(ev==='PASSWORD_RECOVERY')setTimeout(async()=>{const p=prompt('Choose a new password (8 or more characters)');if(p){const{error}=await db.auth.updateUser({password:p});alert(error?error.message:'Password changed.')}})});
+const{data}=await db.auth.getSession();data.session?refresh().catch(e=>login(e.message)):login()})();
+</script></body></html>
