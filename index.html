@@ -28,6 +28,17 @@ h3{margin-top:26px;text-align:center;font-style:italic;color:var(--br)}
 #res button::before{content:'❀';color:var(--m);margin-right:12px}
 @media(prefers-reduced-motion:no-preference){.note{animation:in .5s ease}@keyframes in{from{opacity:0;transform:translateY(5px)}}}
 input,select,textarea,fieldset{max-width:100%;min-width:0}input[type=date],input[type=month]{-webkit-appearance:none;appearance:none;display:block;min-height:46px}body{overflow-x:hidden}
+h1,h2{text-transform:capitalize}
+article{border-radius:22px;border:1px solid var(--b);padding:18px;white-space:normal}
+.ttl{display:block;font:700 1.35rem 'Playfair Display',serif;line-height:1.25}.by{color:var(--br);font-size:.92rem;margin:2px 0 8px}
+.soft{background:var(--c);border:1px solid var(--b);border-radius:14px;padding:10px 12px;margin:8px 0;white-space:pre-wrap}.soft b{display:block;font-size:.8rem;color:var(--br)}
+.pill{display:inline-block;background:var(--b);border-radius:20px;padding:2px 11px;margin:3px 4px 3px 0;font-size:.82rem}
+article label{text-transform:none;display:flex;gap:10px;align-items:center;margin:9px 0}article label input{flex:none}
+progress{-webkit-appearance:none;appearance:none;height:10px;border:0;border-radius:9px;overflow:hidden;background:var(--b);display:block;margin:8px 0 4px}progress::-webkit-progress-bar{background:var(--b)}progress::-webkit-progress-value{background:var(--m);border-radius:9px}
+.foot{text-align:right;margin-top:8px}.foot button{min-height:34px;padding:3px 12px;font-size:.82rem;border-color:var(--r)}
+.rem{display:flex;gap:12px}.rem>div:last-child{flex:1;min-width:0}.rem small{display:block}.ico{font-size:1.8rem}
+#f .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}input[type=time]{-webkit-appearance:none;appearance:none;display:block;min-height:46px}
+#f label{margin:8px 0}.chips{display:flex;flex-wrap:wrap;gap:6px}#f .chips label{margin:0;position:relative}.chips input{position:absolute;opacity:0;width:1px}.chips span{display:block;padding:6px 11px;border:1px solid var(--r);border-radius:20px;background:#fff;font-size:.85rem}.chips input:checked+span{background:var(--br);color:#fff;border-color:var(--br)}
 </style></head><body><main id="v">Opening your little world…</main><nav id="n" hidden></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
@@ -105,7 +116,7 @@ else if(f.t==='ref'||f.o?.includes('/')){const o=f.t==='ref'?all(f.o).map(x=>x.d
 else i=`<input ${a} value="${v}" type="${{d:'date',o:'month',h:'time',n:'number',m:'number'}[f.t]||'text'}" step="any">`;return`<label>${f.n}${i}</label>`}).join('')}<button class="p">Save</button><button type="button" data-go="${page}">Cancel</button></form>`;scrollTo(0,0);
 $('#f').onsubmit=async e=>{e.preventDefault();const btn=e.target.querySelector('.p');btn.disabled=true;const el=e.target.elements,n={...d},old=[],up=[];
 try{for(const f of fields(k)){const i=el[f.n];if(f.t==='x')n[f.n]=[...e.target.querySelectorAll('[data-pick]:checked')].map(v=>v.value);else if(f.t==='p'){const file=i.files[0];if(el['rm '+f.n]?.checked||file){if(d[f.n])old.push(d[f.n].slice(4));n[f.n]=''}if(file){const p=await upload(file);up.push(p);n[f.n]='img:'+p}}else n[f.n]=f.t==='c'?i.checked:i.value}
-if(k==='Sales'&&(n['selling price']||!n.total)){const p=all('Products').find(x=>x.data.name===n.product);if(p)n['selling price']=n['selling price']||p.data['selling price'];n.total=Math.max(0,(n['selling price']||0)*(n.quantity||0)-(n.discount||0))}if(k==='Deadlines'){n.done=n.status==='Completed';if(n.done&&!n.doneAt)n.doneAt=today()}for(const p of['progress percent','revision percent'])if(n[p])n[p]=String(Math.min(100,Math.max(0,n[p])));if(k==='Sales'&&n['selling price'])n.total=String(Math.max(0,n['selling price']*(n.quantity||0)-(n.discount||0)));if(k==='Courses')tidy(n);if(k==='Reminders'){if(!n.title||!n.date){btn.disabled=false;return alert('Add a title and a date.')}n.time=n.time||'09:00';n.repeat=n.repeat||(/birthday|anniversary/i.test(n.category)?'Yearly':'Once');n.from=today();delete n.after;delete n.snooze;delete n.done}await save(k,n,r?.id);if(old.length)await db.storage.from('photos').remove(old);await refresh()}catch(err){if(up.length)db.storage.from('photos').remove(up);btn.disabled=false;alert('Not saved. Your words are still here. '+err.message)}}}
+if(k==='Sales'&&(n['selling price']||!n.total)){const p=all('Products').find(x=>x.data.name===n.product);if(p)n['selling price']=n['selling price']||p.data['selling price'];n.total=Math.max(0,(n['selling price']||0)*(n.quantity||0)-(n.discount||0))}if(k==='Deadlines'){n.done=n.status==='Completed';if(n.done&&!n.doneAt)n.doneAt=today()}for(const p of['progress percent','revision percent'])if(n[p])n[p]=String(Math.min(100,Math.max(0,n[p])));if(k==='Sales'&&n['selling price'])n.total=String(Math.max(0,n['selling price']*(n.quantity||0)-(n.discount||0)));if(k==='Courses')tidy(n);if(k==='Reminders'&&el.own?.value.trim())n.category=tc(el.own.value.trim());if(k==='Reminders'){if(!n.title||!n.date){btn.disabled=false;return alert('Add a title and a date.')}n.time=n.time||'09:00';n.repeat=n.repeat||(/birthday|anniversary/i.test(n.category)?'Yearly':'Once');n.from=today();delete n.after;delete n.snooze;delete n.done}await save(k,n,r?.id);if(old.length)await db.storage.from('photos').remove(old);await refresh()}catch(err){if(up.length)db.storage.from('photos').remove(up);btn.disabled=false;alert('Not saved. Your words are still here. '+err.message)}}}
 async function upload(file){const img=await createImageBitmap(file),s=Math.min(1,1600/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=img.width*s;c.height=img.height*s;c.getContext('2d').drawImage(img,0,0,c.width,c.height);
 const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.85)),{data:{user}}=await db.auth.getUser(),path=`${user.id}/${crypto.randomUUID()}.jpg`,{error}=await db.storage.from('photos').upload(path,blob);if(error)throw error;return path}
 async function save(kind,data,id){const q=db.from('records'),{error}=await(id?q.update({data}).eq('id',id):q.insert({kind,data}));if(error)throw error}
@@ -313,11 +324,12 @@ if(big){const left=items('Courses',r.data['lecture topics']).filter(x=>x!=='Revi
 const addM=(x,n)=>{const d=new Date(x+'T12:00'),day=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+n);d.setDate(Math.min(day,new Date(d.getFullYear(),d.getMonth()+1,0).getDate()));return iso(d)};
 function occ(d){const step={Daily:i=>shift(d.date,i),Weekly:i=>shift(d.date,7*i),Monthly:i=>addM(d.date,i),Yearly:i=>addM(d.date,12*i)}[d.repeat];if(!step)return d.date;let i=0,x=d.date;while(i<40000&&(x<(d.from||d.date)||(d.after&&x<=d.after)))x=step(++i);return x}
 const due=d=>new Date(occ(d)+'T'+(d.time||'09:00')).getTime();
-const before=d=>({'10 minutes before':6e5,'1 hour before':36e5,'1 day before':864e5,'1 week before':6048e5}[d['remind me']]||0);
+const before=d=>({'10 minutes before':6e5,'1 hour before':36e5,'1 day before':864e5,'1 week before':6048e5}[String(d['remind me']||'').toLowerCase()]||0);
 const acts=r=>`<button data-rdone="${r.id}">Done</button><button data-snooze="${r.id}">Snooze 10 min</button>`;
-const rc=(r,done)=>{const d=r.data;return`<article><b>${esc(d.title)}</b><br><small>${esc(d.category||'Reminder')} · ${new Date(due(d)).toLocaleString([],{dateStyle:'medium',timeStyle:'short'})} · ${esc(d.repeat)}${!done&&due(d)<Date.now()?' · now due':''}</small>${d.note?`<div>${esc(d.note)}</div>`:''}${done?'':acts(r)}<button data-edit="${r.id}">Edit</button><button data-del="${r.id}">Delete</button></article>`};
+const ICON={Birthday:'🎂',Assignment:'📌',Exam:'📝',Quiz:'❓',Lecture:'🎓',Study:'📚',Deadline:'⏳',Appointment:'🩺',Event:'🎉',Church:'⛪',Family:'🏡',Friends:'👯',Payment:'💳',Travel:'✈️',Personal:'🌸',Health:'💗',Rest:'🌙',Other:'✨'};
+const rc=(r,done)=>{const d=r.data,w=new Date(due(d));return`<article class="rem"><div class="ico">${ICON[d.category]||'✨'}</div><div><b>${esc(d.title)}</b><small>${w.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})} • ${w.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}</small><span class="pill">${esc(d.category||'Other')}</span>${d.repeat&&d.repeat!=='Once'?`<span class="pill">${esc(d.repeat)}</span>`:''}${!done&&w<Date.now()?'<span class="pill">Now Due</span>':''}${d.note?`<div class="soft">${esc(d.note)}</div>`:''}<div class="foot">${done?'':acts(r)}<button data-edit="${r.id}">Edit</button><button data-del="${r.id}">Delete</button></div></div></article>`};
 function reminders(){const l=all('Reminders'),up=l.filter(r=>!r.data.done).sort((a,b)=>due(a.data)-due(b.data)),old=l.filter(r=>r.data.done);
-return`<h2>My reminders</h2>${up.map(r=>rc(r)).join('')||'<p>Nothing to remember yet.</p>'}<button class="p" data-add="Reminders">Add a reminder</button>${'Notification'in window&&Notification.permission==='default'?'<button id="notify">Allow notifications</button>':''}${old.length?`<details><summary>Done (${old.length})</summary>${old.map(r=>rc(r,1)).join('')}</details>`:''}`}
+return`<h2>My reminders</h2>${up.map(r=>rc(r)).join('')||'<p class="soft">No Reminders Yet ✨ Add Your First One</p>'}<button class="p" data-add="Reminders">Add a reminder</button>${'Notification'in window&&Notification.permission==='default'?'<button id="notify">Allow notifications</button>':''}${old.length?`<details><summary>Done (${old.length})</summary>${old.map(r=>rc(r,1)).join('')}</details>`:''}`}
 const h5=home;home=()=>h5().replace('<h2>Today’s priorities</h2>',()=>reminders()+'<h2>Today’s priorities</h2>');
 const form0=form;form=(k,r)=>{form0(k,r);if(k!=='Reminders')return;const i=$('#f').elements.category;i.setAttribute('list','cats');i.insertAdjacentHTML('afterend',`<datalist id="cats">${'Assignment,Deadline,Exam,Quiz,Test,Lecture,Study time,Revision,Group work,Presentation,School fees,Birthday,Anniversary,Appointment,Event,Party,Church,Meeting,Family and friends,Payment,Subscription,Travel,Personal task,Health,Rest'.split(',').map(c=>`<option value="${c}">`).join('')}</datalist>`)};
 const closed=new Set(),told=new Set();
@@ -331,6 +343,41 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
 const id=t.dataset.rdone||t.dataset.snooze;if(!id)return;const r=R.find(x=>x.id===id),d={...r.data};t.disabled=true;
 if(t.dataset.snooze)d.snooze=Date.now()+6e5;else{delete d.snooze;if(d.repeat==='Once'||!d.repeat)d.done=true;else d.after=occ(d)}
 try{await save('Reminders',d,id);await refresh()}catch(err){t.disabled=false;alert('Not saved: '+err.message)}});
+// Pretty cards and reminder form
+def(2,'Study main goal','goal,target date:d,progress percent:n');
+const nice=v=>tc(v),day=v=>new Date(v+'T12:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+const TITLES=['title','course','name','item','goal','subject','exam','priority','topic','habit','skill','joy','win','idea','product','customer name','description','content idea','source','account','reference','area','place','memory','act','month','date'];
+const c7=card;card=r=>{let h=c7(r);const F=fields(r.kind),d=r.data,key=TITLES.find(k=>d[k]&&F.some(f=>f.n===k));
+const open=h.match(/^<article[^>]*>/)?.[0];if(!open)return h;h=h.slice(open.length).replace(/<\/article>$/,'');
+let title='',by=[],top='',box='';const btns=[],ticks=[];
+h=h.replace(/<button[\s\S]*?<\/button>/g,m=>(btns.push(m),'')).replace(/<label[^>]*><input type="checkbox" data-tick[\s\S]*?<\/label>/g,m=>(ticks.push(m),''));
+h=h.replace(/<div><small>(.*?)<\/small> ([\s\S]*?)<\/div>/g,(m,n,v)=>{const t=F.find(f=>f.n===n)?.t;
+if(n===key)title=t==='d'?day(d[n]):v.length<60?nice(v):v;
+else if(r.kind==='Courses'&&(n==='lecturer'||n==='semester'))by.push(n==='semester'&&!/sem/i.test(v)?'Semester '+v:v);
+else if(t==='d')top+=`<div class="by">${n==='date'?'':n==='target date'?'Target: ':nice(n)+': '}${day(d[n])}</div>`;
+else if(n==='notes')box+=`<div class="soft">${v}</div>`;
+else if(t==='t')box+=`<div class="soft"><b>${nice(n)}</b>${v}</div>`;
+else if(n.endsWith('percent'))return'';
+else if(t==='c')top+=`<span class="pill">✓ ${nice(n)}</span>`;
+else if(t==='m'||t==='n')top+=`<div>${nice(n)}: ${v}</div>`;
+else top+=`<span class="pill">${v}</span>`;return''});
+let list=ticks.join('');
+if(r.kind==='Courses'&&ticks.length){const n=ticks.filter(x=>/ checked/.test(x)).length;list=`<progress max="${ticks.length}" value="${n}"></progress><small>${n}/${ticks.length} topics done</small><div class="by"><b>Lecture Topics</b></div>`+list}
+return`${open}${title?`<b class="ttl">${title}</b>`:''}${by.length?`<div class="by">${by.join(' • ')}</div>`:''}${top}${h}${list}${box}<div class="foot">${btns.join('')}</div></article>`};
+const s7=section;section=i=>{let h=s7(i);const g=all('Study main goal')[0]?.data['target date'];if(i===2&&g)h=h.replace('<button id="main">',`<div class="by">Target: ${day(g)}</div><button id="main">`);return h};
+const form7=form;form=(k,r)=>{form7(k,r);if(k!=='Reminders')return;const d=r?.data||{},cur=d.category||'Other';
+const cats=Object.keys(ICON);if(!cats.includes(cur))cats.push(cur);
+const sel=(n,list,def)=>`<label>${nice(n)}<select name="${n}">${list.map(o=>`<option ${o.toLowerCase()===String(d[n]||def).toLowerCase()?'selected':''}>${o}</option>`).join('')}</select></label>`;
+const f=$('#f');f.innerHTML=`<label>Title<input name="title" required placeholder="e.g. Ama's Birthday" value="${esc(d.title)}"></label>
+<div class="chips">${cats.map(c=>`<label><input type="radio" name="category" value="${esc(c)}" ${c===cur?'checked':''}><span>${ICON[c]||'✨'} ${esc(c)}</span></label>`).join('')}</div>
+<input name="own" placeholder="Or type your own category" aria-label="Your own category">
+<div class="two"><label>Date<input type="date" name="date" required value="${esc(d.date||today())}"></label><label>Time<input type="time" name="time" required value="${esc(d.time||'09:00')}"></label></div>
+<div class="two">${sel('repeat',['Once','Daily','Weekly','Monthly','Yearly'],'Once')}${sel('remind me',['At The Time','10 Minutes Before','1 Hour Before','1 Day Before','1 Week Before'],'At The Time')}</div>
+<label>Note<textarea name="note" rows="2" placeholder="Add a small note (optional)">${esc(d.note)}</textarea></label><button class="p">Save Reminder</button><button type="button" data-go="${page}">Cancel</button>`;
+f.onchange=e=>{if(e.target.name==='category'&&e.target.value==='Birthday')f.elements.repeat.value='Yearly'};
+const l=all('Reminders').filter(x=>!x.data.done).sort((a,b)=>due(a.data)-due(b.data));
+$('#v').querySelector('h2').textContent=r?.id?'Edit Reminder':'My Reminders';
+f.insertAdjacentHTML('beforebegin',(l.map(x=>rc(x)).join('')||'<p class="soft">No Reminders Yet ✨ Add Your First One</p>'));if(r?.id)f.scrollIntoView()};
 (async()=>{if(!window.GB.url){$('#v').textContent='Almost there: add your two Supabase values to config.js (see the guide).';return}
 db=supabase.createClient(GB.url,GB.key);
 db.auth.onAuthStateChange(ev=>{if(ev==='PASSWORD_RECOVERY')setTimeout(async()=>{const p=prompt('Choose a new password (8 or more characters)');if(p){const{error}=await db.auth.updateUser({password:p});alert(error?error.message:'Password changed.')}})});
