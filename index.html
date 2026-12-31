@@ -39,6 +39,10 @@ progress{-webkit-appearance:none;appearance:none;height:10px;border:0;border-rad
 .rem{display:flex;gap:12px}.rem>div:last-child{flex:1;min-width:0}.rem small{display:block}.ico{font-size:1.8rem}
 #f .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}input[type=time]{-webkit-appearance:none;appearance:none;display:block;min-height:46px}
 #f label{margin:8px 0}.chips{display:flex;flex-wrap:wrap;gap:6px}#f .chips label{margin:0;position:relative}.chips input{position:absolute;opacity:0;width:1px}.chips span{display:block;padding:6px 11px;border:1px solid var(--r);border-radius:20px;background:#fff;font-size:.85rem}.chips input:checked+span{background:var(--br);color:#fff;border-color:var(--br)}
+progress{border:1px solid var(--r)}
+.bh{background:var(--b);border:1px solid #B76E79;border-radius:24px;padding:14px;text-align:center;font-size:.9rem}
+.mg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}.mg div{background:#fff;border:1px solid #B76E79;border-radius:20px;padding:12px;text-align:center;overflow-wrap:anywhere}.mg b{display:block;font:1.15rem 'Playfair Display',serif}
+.tabs button{min-height:38px;padding:4px 13px;margin:3px;border-color:#B76E79}
 </style></head><body><main id="v">Opening your little world…</main><nav id="n" hidden></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
@@ -78,7 +82,7 @@ let db,R=[],urls={},page='home';
 const all=k=>R.filter(r=>r.kind===k),set=()=>all('My details')[0]?.data||{};
 const today=()=>new Date().toLocaleDateString('en-CA');
 const days=d=>Math.round((Date.parse(d)-Date.parse(today()))/864e5);
-const ghs=n=>`<span class="money">GHS ${(+n||0).toFixed(2)}</span>`,sum=(a,f)=>a.reduce((t,r)=>t+(+r.data[f]||0),0);
+const ghs=n=>`<span class="money">GH₵ ${(+n||0).toFixed(2)}</span>`,sum=(a,f)=>a.reduce((t,r)=>t+(+r.data[f]||0),0);
 const fields=k=>S.flatMap(s=>s[2]).find(c=>c.split('|')[0]===k).split('|')[1].split(',').map(f=>{const m=f.match(/^([^:>]+)([:>])?(.*)$/);return{n:m[1],t:m[2]==='>'?'ref':m[3]||'text',o:m[3]}});
 async function load(){R=[];for(let i=0;;i+=1000){const{data,error}=await db.from('records').select('*').order('created_at',{ascending:false}).range(i,i+999);if(error)throw error;R.push(...data);if(data.length<1000)break}
 const paths=R.flatMap(r=>Object.values(r.data).filter(v=>String(v).startsWith('img:')).map(v=>v.slice(4)));urls={};
@@ -116,7 +120,7 @@ else if(f.t==='ref'||f.o?.includes('/')){const o=f.t==='ref'?all(f.o).map(x=>x.d
 else i=`<input ${a} value="${v}" type="${{d:'date',o:'month',h:'time',n:'number',m:'number'}[f.t]||'text'}" step="any">`;return`<label>${f.n}${i}</label>`}).join('')}<button class="p">Save</button><button type="button" data-go="${page}">Cancel</button></form>`;scrollTo(0,0);
 $('#f').onsubmit=async e=>{e.preventDefault();const btn=e.target.querySelector('.p');btn.disabled=true;const el=e.target.elements,n={...d},old=[],up=[];
 try{for(const f of fields(k)){const i=el[f.n];if(f.t==='x')n[f.n]=[...e.target.querySelectorAll('[data-pick]:checked')].map(v=>v.value);else if(f.t==='p'){const file=i.files[0];if(el['rm '+f.n]?.checked||file){if(d[f.n])old.push(d[f.n].slice(4));n[f.n]=''}if(file){const p=await upload(file);up.push(p);n[f.n]='img:'+p}}else n[f.n]=f.t==='c'?i.checked:i.value}
-if(k==='Sales'&&(n['selling price']||!n.total)){const p=all('Products').find(x=>x.data.name===n.product);if(p)n['selling price']=n['selling price']||p.data['selling price'];n.total=Math.max(0,(n['selling price']||0)*(n.quantity||0)-(n.discount||0))}if(k==='Deadlines'){n.done=n.status==='Completed';if(n.done&&!n.doneAt)n.doneAt=today()}for(const p of['progress percent','revision percent'])if(n[p])n[p]=String(Math.min(100,Math.max(0,n[p])));if(k==='Sales'&&n['selling price'])n.total=String(Math.max(0,n['selling price']*(n.quantity||0)-(n.discount||0)));if(k==='Courses')tidy(n);if(k==='Reminders'&&el.own?.value.trim())n.category=tc(el.own.value.trim());if(k==='Reminders'){if(!n.title||!n.date){btn.disabled=false;return alert('Add a title and a date.')}n.time=n.time||'09:00';n.repeat=n.repeat||(/birthday|anniversary/i.test(n.category)?'Yearly':'Once');n.from=today();delete n.after;delete n.snooze;delete n.done}await save(k,n,r?.id);if(old.length)await db.storage.from('photos').remove(old);await refresh()}catch(err){if(up.length)db.storage.from('photos').remove(up);btn.disabled=false;alert('Not saved. Your words are still here. '+err.message)}}}
+if(k==='Sales'&&!n.total){const p=all('Products').find(x=>x.data.name===n.product);n.total=String((+p?.data['selling price']||0)*(n.quantity||0))}for(const f of CAPF)if(n[f])n[f]=tc(n[f]);if(k==='Products'){n.quantity=String((+n.quantity||0)+sold(d.name||n.name));if(d.name&&d.name!==n.name)for(const x of all('Sales').filter(x=>x.data.product===d.name))await save('Sales',{...x.data,product:n.name},x.id)}await save(k,n,r?.id);if(old.length)await db.storage.from('photos').remove(old);await refresh()}catch(err){if(up.length)db.storage.from('photos').remove(up);btn.disabled=false;alert('Not saved. Your words are still here. '+err.message)}}}
 async function upload(file){const img=await createImageBitmap(file),s=Math.min(1,1600/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=img.width*s;c.height=img.height*s;c.getContext('2d').drawImage(img,0,0,c.width,c.height);
 const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.85)),{data:{user}}=await db.auth.getUser(),path=`${user.id}/${crypto.randomUUID()}.jpg`,{error}=await db.storage.from('photos').upload(path,blob);if(error)throw error;return path}
 async function save(kind,data,id){const q=db.from('records'),{error}=await(id?q.update({data}).eq('id',id):q.insert({kind,data}));if(error)throw error}
@@ -326,8 +330,8 @@ function occ(d){const step={Daily:i=>shift(d.date,i),Weekly:i=>shift(d.date,7*i)
 const due=d=>new Date(occ(d)+'T'+(d.time||'09:00')).getTime();
 const before=d=>({'10 minutes before':6e5,'1 hour before':36e5,'1 day before':864e5,'1 week before':6048e5}[String(d['remind me']||'').toLowerCase()]||0);
 const acts=r=>`<button data-rdone="${r.id}">Done</button><button data-snooze="${r.id}">Snooze 10 min</button>`;
-const ICON={Birthday:'🎂',Assignment:'📌',Exam:'📝',Quiz:'❓',Lecture:'🎓',Study:'📚',Deadline:'⏳',Appointment:'🩺',Event:'🎉',Church:'⛪',Family:'🏡',Friends:'👯',Payment:'💳',Travel:'✈️',Personal:'🌸',Health:'💗',Rest:'🌙',Other:'✨'};
-const rc=(r,done)=>{const d=r.data,w=new Date(due(d));return`<article class="rem"><div class="ico">${ICON[d.category]||'✨'}</div><div><b>${esc(d.title)}</b><small>${w.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})} • ${w.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}</small><span class="pill">${esc(d.category||'Other')}</span>${d.repeat&&d.repeat!=='Once'?`<span class="pill">${esc(d.repeat)}</span>`:''}${!done&&w<Date.now()?'<span class="pill">Now Due</span>':''}${d.note?`<div class="soft">${esc(d.note)}</div>`:''}<div class="foot">${done?'':acts(r)}<button data-edit="${r.id}">Edit</button><button data-del="${r.id}">Delete</button></div></div></article>`};
+const ICON={Birthday:'🎂',Assignment:'📌',Exam:'📝',Quiz:'🧠',Lecture:'🎓',Study:'📚',Deadline:'⏳',Appointment:'🩺',Event:'🎉',Church:'⛪',Family:'🏡',Friends:'👯',Payment:'💳',Travel:'✈️',Personal:'🌸',Health:'💗',Rest:'🌙',Other:'✨'};
+const rc=(r,done)=>{const d=r.data,w=new Date(due(d));return`<article class="rem"><div class="ico">${ICON[d.category]||'✨'}</div><div><b>${esc(d.title)}</b><small>${w.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})} • ${w.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}</small>${d.category?`<span class="pill">${esc(d.category)}</span>`:''}${d.repeat&&d.repeat!=='Once'?`<span class="pill">${esc(d.repeat)}</span>`:''}${!done&&w<Date.now()?'<span class="pill">Now Due</span>':''}${d.note?`<div class="soft">${esc(d.note)}</div>`:''}<div class="foot">${done?'':acts(r)}<button data-edit="${r.id}">Edit</button><button data-del="${r.id}">Delete</button></div></div></article>`};
 function reminders(){const l=all('Reminders'),up=l.filter(r=>!r.data.done).sort((a,b)=>due(a.data)-due(b.data)),old=l.filter(r=>r.data.done);
 return`<h2>My reminders</h2>${up.map(r=>rc(r)).join('')||'<p class="soft">No Reminders Yet ✨ Add Your First One</p>'}<button class="p" data-add="Reminders">Add a reminder</button>${'Notification'in window&&Notification.permission==='default'?'<button id="notify">Allow notifications</button>':''}${old.length?`<details><summary>Done (${old.length})</summary>${old.map(r=>rc(r,1)).join('')}</details>`:''}`}
 const h5=home;home=()=>h5().replace('<h2>Today’s priorities</h2>',()=>reminders()+'<h2>Today’s priorities</h2>');
@@ -365,8 +369,8 @@ let list=ticks.join('');
 if(r.kind==='Courses'&&ticks.length){const n=ticks.filter(x=>/ checked/.test(x)).length;list=`<progress max="${ticks.length}" value="${n}"></progress><small>${n}/${ticks.length} topics done</small><div class="by"><b>Lecture Topics</b></div>`+list}
 return`${open}${title?`<b class="ttl">${title}</b>`:''}${by.length?`<div class="by">${by.join(' • ')}</div>`:''}${top}${h}${list}${box}<div class="foot">${btns.join('')}</div></article>`};
 const s7=section;section=i=>{let h=s7(i);const g=all('Study main goal')[0]?.data['target date'];if(i===2&&g)h=h.replace('<button id="main">',`<div class="by">Target: ${day(g)}</div><button id="main">`);return h};
-const form7=form;form=(k,r)=>{form7(k,r);if(k!=='Reminders')return;const d=r?.data||{},cur=d.category||'Other';
-const cats=Object.keys(ICON);if(!cats.includes(cur))cats.push(cur);
+const form7=form;form=(k,r)=>{form7(k,r);if(k!=='Reminders')return;const d=r?.data||{},cur=d.category||'';
+const cats=Object.keys(ICON);if(cur&&!cats.includes(cur))cats.push(cur);
 const sel=(n,list,def)=>`<label>${nice(n)}<select name="${n}">${list.map(o=>`<option ${o.toLowerCase()===String(d[n]||def).toLowerCase()?'selected':''}>${o}</option>`).join('')}</select></label>`;
 const f=$('#f');f.innerHTML=`<label>Title<input name="title" required placeholder="e.g. Ama's Birthday" value="${esc(d.title)}"></label>
 <div class="chips">${cats.map(c=>`<label><input type="radio" name="category" value="${esc(c)}" ${c===cur?'checked':''}><span>${ICON[c]||'✨'} ${esc(c)}</span></label>`).join('')}</div>
@@ -378,6 +382,50 @@ f.onchange=e=>{if(e.target.name==='category'&&e.target.value==='Birthday')f.elem
 const l=all('Reminders').filter(x=>!x.data.done).sort((a,b)=>due(a.data)-due(b.data));
 $('#v').querySelector('h2').textContent=r?.id?'Edit Reminder':'My Reminders';
 f.insertAdjacentHTML('beforebegin',(l.map(x=>rc(x)).join('')||'<p class="soft">No Reminders Yet ✨ Add Your First One</p>'));if(r?.id)f.scrollIntoView()};
+// Course status and new Bloom Board
+const CAPF=['name','title','product','customer name','goal','item'];
+const load8=load;load=async()=>{await load8();R.forEach(r=>{for(const f of CAPF)if(r.data[f])r.data[f]=tc(r.data[f])})};
+const sold=n=>sum(all('Sales').filter(x=>x.data.product===n),'quantity');
+const CAT='Body Perfumes/Jewelry/Hair Accessories/Beauty Products/Skincare Products/Other';
+def(2,'Courses','course,lecturer,semester,lecture topics:l,notes:t');
+def(3,'Products',`name,category:${CAT},cost price:m,selling price:m,quantity:n,supplier,photo:p,notes:t`);
+def(3,'Sales','product>Products,quantity:n,total:m,customer name,date:d,payment method:Cash/MoMo/Transfer');
+def(3,'Orders','customer name,phone number,product,quantity:n,amount:m,amount paid:m,delivery location,status:Pending/Paid/Packed/Delivered/Cancelled,date:d');
+def(3,'Pre-Orders','customer name,phone number,item,category:Phones/Fashion/Appliances/Vehicles/General Goods/Other,total price:m,deposit paid:m,supplier,date ordered:d,expected arrival:d,status:Ordered/Shipped/Arrived/Delivered/Cancelled');
+def(3,'Business expenses','description,category:Stock purchase/Packaging/Transport/Delivery/Marketing/Data/Other,amount:m,date:d,notes:t');
+def(3,'Restock plans','product,quantity needed:n,estimated cost:m,supplier,date needed:d,done:c');
+def(3,'Content calendar','content idea:t,platform:TikTok/WhatsApp/Instagram/Facebook,date:d,status:Idea/Filmed/Posted');
+def(3,'Business goals','goal,notes:t,target date:d,progress percent:n');
+def(3,'Marketing ideas','title,notes:t,date:d');def(3,'Business lessons','title,notes:t,date:d');def(3,'Monthly performance','title,notes:t,date:d');
+def(3,'Customer requests','customer name,request:t,phone number,date:d');
+const LAB={Sales:{quantity:'Quantity Sold',total:'Amount Paid'},Products:{name:'Product Name',quantity:'Quantity In Stock'},Orders:{amount:'Total Amount'},'Pre-Orders':{item:'Item They Want',supplier:'Supplier / Where I Ordered From','expected arrival':'Expected Arrival Date'},'Business expenses':{description:'What I Spent On',notes:'Note'},'Restock plans':{'quantity needed':'Quantity To Restock'},'Content calendar':{'content idea':'Post Idea',date:'Date To Post'}};
+const TABS=[['Goals','Business goals','🎯'],['Products','Products','🧴'],['Sales','Sales','🛍️'],['Orders','Orders','📦'],['Pre-Orders','Pre-Orders','🚚'],['Expenses','Business expenses','💸'],['Restock','Restock plans','🔁'],['Content','Content calendar','🎬'],['Marketing','Marketing ideas','📣'],['Customers','Customer requests','💌'],['Performance','Monthly performance','📈'],['Lessons','Business lessons','📖']];
+const BIZ=new Set([...TABS.map(t=>t[1]),'Orders and content']);let tab='Products';
+const lab=(k,n)=>LAB[k]?.[n]||tc(n);
+function bcard(r){const d=r.data,k=r.kind,F=fields(k),key=['name','goal','title','customer name','content idea','description','product'].find(x=>d[x]&&F.some(f=>f.n===x));
+let top='',box='',img='';for(const f of F){const v=d[f.n];if(!v||f.n===key||(k==='Products'&&f.n==='quantity'))continue;
+if(f.t==='p')img=urls[v]?`<img src="${urls[v]}" alt="Product">`:'';else if(f.t==='t')box+=`<div class="soft"><b>${lab(k,f.n)}</b>${esc(v)}</div>`;else if(f.n==='progress percent')top+=bar(v);else if(f.t==='c')top+='<span class="pill">✓ Done</span>';else if(f.n==='category'||f.n==='status'||f.n==='platform'||f.n==='payment method')top+=`<span class="pill">${esc(v)}</span>`;else top+=`<div>${lab(k,f.n)}: ${f.t==='m'?ghs(v):f.t==='d'?day(v):esc(v)}</div>`}
+if(k==='Products'){const left=(+d.quantity||0)-sold(d.name);top+=`<div>In Stock: ${left}</div><div>Profit Per Item: ${ghs((d['selling price']||0)-(d['cost price']||0))}</div>${left<=3?`<span class="pill">⚠️ ${left<=0?'Sold Out':'Low Stock'}</span>`:''}`}
+if(k==='Orders'||k==='Pre-Orders'){const tot=+d[k==='Orders'?'amount':'total price']||0,paid=+d[k==='Orders'?'amount paid':'deposit paid']||0;top+=`<div><b>Balance Left: ${ghs(tot-paid)}</b></div>`}
+return`<article data-f="${d.fav?1:''}">${img}<b class="ttl">${esc(d[key]||d.date||k)}</b>${top}${box}<div class="foot">${F.some(f=>f.n==='done')?`<button data-done="${r.id}">${d.done?'Not Done':'Done'}</button>`:''}<button data-fav="${r.id}" aria-label="Favourite">${d.fav?'♥':'♡'}</button><button data-edit="${r.id}">Edit</button><button data-del="${r.id}">Delete</button></div></article>`}
+const c8=card;card=r=>{if(BIZ.has(r.kind))return bcard(r);if(r.kind!=='Courses')return c8(r);const l=items('Courses',r.data['lecture topics']),n=l.filter(x=>(r.data.ticks||[]).includes(x)).length;
+const pill=`<span class="pill">${!n?'Not Started':n===l.length?'Completed ✨':'In Progress'}</span>`,h=c8(r);return h.includes('<progress')?h.replace('<progress',pill+'<progress'):h.replace('<div class="foot">',pill+'<div class="foot">')};
+bloom=()=>{const P=all('Products'),S_=all('Sales'),E=all('Business expenses'),paid=l=>l.filter(r=>r.data.payment!=='Pending');
+const profit=(s,e)=>sum(s,'total')-s.reduce((a,r)=>a+(r.data.quantity||0)*(P.find(p=>p.data.name===r.data.product)?.data['cost price']||0),0)-sum(e.filter(r=>r.data.category!=='Stock purchase'),'amount');
+const boxes=a=>`<div class="mg">${a.map(x=>`<div>${x[0]}<b>${x[1]}</b></div>`).join('')}</div>`;
+const [name,kind,icon]=TABS.find(t=>t[0]===tab),list=all(kind);let extra='';
+if(tab==='Performance'){const m=today().slice(0,7),s=paid(inMonth('Sales',m)),e=inMonth('Business expenses',m),q={};s.forEach(r=>q[r.data.product]=(q[r.data.product]||0)+(+r.data.quantity||0));const best=Object.keys(q).sort((a,b)=>q[b]-q[a])[0];
+extra=boxes([['Total Sales',ghs(sum(s,'total'))],['Total Expenses',ghs(sum(e,'amount'))],['Profit',ghs(profit(s,e))],['Best Selling Product',esc(best||'None Yet')],['Number Of Orders',inMonth('Orders',m).length],['Number Of Pre-Orders',all('Pre-Orders').filter(r=>r.data['date ordered']?.startsWith(m)).length]])+'<h2>My Reflections</h2>'}
+const old=tab==='Content'?all('Orders and content'):[];
+return`<h1>The Bloom Board</h1><div class="bh"><b class="ttl">Aura & Bloom by Dita</b><i>Glow Gently. Bloom Beautifully.</i><br>Body Perfumes • Jewelry • Hair Accessories • Beauty • Skincare<br><b>Pre-Order Service:</b> Phones, Fashion, Appliances, Vehicles, General Goods & More. Zero Limits. Simply Order. We Deliver.<br>📍 Kumasi • Nkoranza, Nationwide Delivery Available</div>
+${boxes([['Revenue',ghs(sum(paid(S_),'total'))],['Expenses',ghs(sum(E,'amount'))],['Profit',ghs(profit(paid(S_),E))],['Stock Value',ghs(P.reduce((a,p)=>a+Math.max(0,(+p.data.quantity||0)-sold(p.data.name))*(p.data['cost price']||0),0))]])}
+<div class="tabs">${TABS.map(t=>`<button data-tab="${t[0]}" class="${t[0]===tab?'p':''}">${t[2]} ${t[0]}</button>`).join('')}</div>
+<h2>${tab==='Products'?'Products And Inventory':name}</h2>${extra}<input id="flt" placeholder="Search this section" aria-label="Search this section"><button id="only">${favs?'Show all':'Show favourites'}</button><button class="p" data-add="${kind}">＋ New Entry</button>
+${[...list,...old].map(card).join('')||`<p class="soft" style="text-align:center">${icon}<br>Your ${name} space is ready to bloom 🌷</p>`}`};
+const form8=form;form=(k,r)=>{form8(k,r);if(!BIZ.has(k))return;const f=$('#f'),F=fields(k);$('#v').querySelector('h2').textContent=(r?.id?'Edit ':'New ')+(TABS.find(t=>t[1]===k)?.[0]||k)+' Entry';
+for(const x of F){const i=f.elements[x.n],w=i?.closest('label');if(!w)continue;if(i.tagName==='SELECT'&&x.t!=='ref'){const cur=i.value||(x.n==='status'&&!r?i.options[1]?.value:'');w.outerHTML=`<div><p>${lab(k,x.n)}</p><div class="chips">${[...i.options].filter(o=>o.value).map(o=>`<label><input type="radio" name="${x.n}" value="${esc(o.value)}" ${o.value===cur?'checked':''}><span>${esc(o.value)}</span></label>`).join('')}</div></div>`}else w.firstChild.textContent=lab(k,x.n)}
+if(k==='Products'&&r?.id)f.elements.quantity.value=(+r.data.quantity||0)-sold(r.data.name)};
+document.addEventListener('click',e=>{const t=e.target.closest('button');if(t?.dataset.tab){tab=t.dataset.tab;render()}});
 (async()=>{if(!window.GB.url){$('#v').textContent='Almost there: add your two Supabase values to config.js (see the guide).';return}
 db=supabase.createClient(GB.url,GB.key);
 db.auth.onAuthStateChange(ev=>{if(ev==='PASSWORD_RECOVERY')setTimeout(async()=>{const p=prompt('Choose a new password (8 or more characters)');if(p){const{error}=await db.auth.updateUser({password:p});alert(error?error.message:'Password changed.')}})});
