@@ -17,6 +17,16 @@ button{font:inherit;min-height:44px;padding:8px 16px;border:1px solid var(--br);
 img{max-width:100%;border:8px solid #fff;border-bottom-width:24px;box-shadow:0 3px 12px #38292322}
 nav{position:fixed;bottom:0;left:0;right:0;display:flex;justify-content:space-around;background:var(--b);padding:4px 4px env(safe-area-inset-bottom)}nav button{border:0;margin:0;padding:8px}
 .private .money{filter:blur(7px)}progress{width:100%;accent-color:var(--m)}
+
+body{background:var(--c) radial-gradient(var(--b) 1px,transparent 1px) 0 0/18px 18px}
+h1{text-align:center;font-size:2.4rem}h1+.sub,.hand{text-align:center}h1+.sub::after{content:'— ❀ —';display:block;color:var(--m);font-style:normal;margin-top:6px}
+.note{border:1px solid var(--r);outline:5px solid var(--b);margin:18px 5px;text-align:center}
+article{background:#fff;border:1px solid var(--b);border-radius:3px 16px 3px 3px;padding:16px;margin:12px 0;box-shadow:0 5px 16px #79524714}
+article img{transform:rotate(-1deg)}nav{border-top:1px solid var(--r)}
+h3{margin-top:26px;text-align:center;font-style:italic;color:var(--br)}
+#res button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--r);border-radius:0;font:1.15rem 'Playfair Display',serif;color:var(--e);margin:0;padding:13px 6px}
+#res button::before{content:'❀';color:var(--m);margin-right:12px}
+@media(prefers-reduced-motion:no-preference){.note{animation:in .5s ease}@keyframes in{from{opacity:0;transform:translateY(5px)}}}
 </style></head><body><main id="v">Opening your little world…</main><nav id="n" hidden></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
@@ -47,10 +57,10 @@ const S=[
 ['The Becoming Garden','Rest is part of growth.',[]],
 ['The Happiness Jar','Your good things, kept.',['Joys|'+D+',joy:t,favourite:c,'+P]],
 ['Little Things, Big Wins','Only real ones.',['Wins|win,'+D+',category,why it matters:t,'+P]],
-['The Daily Becoming','Let today be enough.',['Tasks|title,due:d,priority:Top three/Other,done:c,'+N,'Habits|habit,paused:c','Today|'+D+',mood,intention,gratitude:t,evening reflection:t']],
+['The Daily Becoming','Let today be enough.',['Tasks|title,due:d,repeat:Daily/Weekly/Monthly,priority:Top three/Other,done:c,'+N,'Habits|habit,paused:c','Today|'+D+',mood,intention,gratitude:t,evening reflection:t']],
 ['The Monthly Reset','Begin again, gently.',['Monthly resets|month:January/February/March/April/May/June/July/August/September/October/November/December,theme,priorities:t,letting go:t,looking forward to:t,reflection:t,'+P]],
 ['A Year of Becoming','Look how far you have come.',['Time capsule|title,letter to future me:t,'+P]],
-['Settings, Privacy and Backup','Make it yours.',['My details|display name,birthday:d,relationship start:d,monthly focus,cover:p']]];
+['Settings, Privacy and Backup','Make it yours.',['My details|display name,birthday:d,relationship start:d,monthly focus,cover:p,accent:Cocoa/Rose/Lavender/Sage/Burgundy']]];
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let db,R=[],urls={},page='home';
 const all=k=>R.filter(r=>r.kind===k),set=()=>all('My details')[0]?.data||{};
@@ -102,7 +112,7 @@ async function refresh(){await load();render()}
 document.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset,find=id=>R.find(r=>r.id===id);
 try{if(d.go!==undefined){page=d.go;render();scrollTo(0,0)}else if(d.add)form(d.add);else if(d.edit)form(find(d.edit).kind,find(d.edit));
 else if(d.del&&confirm('Delete this for good?')){const r=find(d.del),{error}=await db.from('records').delete().eq('id',r.id);if(error)throw error;const p=Object.values(r.data).filter(v=>String(v).startsWith('img:')).map(v=>v.slice(4));if(p.length)await db.storage.from('photos').remove(p);await refresh()}
-else if(d.done){const r=find(d.done);await save(r.kind,{...r.data,done:!r.data.done,doneAt:today()},r.id);await refresh()}
+else if(d.done){const r=find(d.done);await save(r.kind,{...r.data,done:!r.data.done,doneAt:today(),spawned:r.data.spawned||!!r.data.repeat},r.id);if(r.kind==='Tasks'&&r.data.repeat&&!r.data.done&&!r.data.spawned)await save(r.kind,{...r.data,done:false,due:next(r.data.due||today(),r.data.repeat)});await refresh()}
 else if(d.habit){const r=find(d.habit),l=r.data.log||[],n=today();await save(r.kind,{...r.data,log:l.includes(n)?l.filter(x=>x!==n):[...l,n]},r.id);await refresh()}
 else if('priv'in d)document.body.classList.toggle('private');
 else if(t.id==='joy'){const l=all('Joys');$('#good').innerHTML=l.length?`<div class="note">${esc(l[Math.random()*l.length|0].data.joy)}</div>`:'<p>Add your first little memory below.</p>'}
@@ -152,6 +162,41 @@ else if(d.flower){const g=growth().sort((a,b)=>a.d.localeCompare(b.d));let n=0;c
 else if(t.id==='surprise'){const pick=(...k)=>{const l=all('My closet').filter(c=>k.includes(c.data.category));return l[Math.random()*l.length|0]};
 const one=pick('Dresses','Sets'),top=pick('Tops'),bottom=pick('Trousers','Skirts'),base=top&&bottom&&(!one||Math.random()<.6)?[top,bottom]:one?[one]:[];
 if(!base.length)return alert('Add a dress or set, or a top and a bottom, to My closet first.');form('Outfits',{data:{name:'Surprise outfit',items:[...base,pick('Shoes'),pick('Bags')].filter(Boolean).map(c=>c.id)}})}}catch(err){t.disabled=false;alert('That did not work: '+err.message)}});
+// Part 3
+S[19][2].push('Delivery planner|item,lead days:n,safety days:n');
+const iso=d=>d.toLocaleDateString('en-CA'),shift=(x,n)=>{const d=new Date(x+'T12:00');d.setDate(d.getDate()+n);return iso(d)};
+function next(x,how){if(how!=='Monthly')return shift(x,how==='Weekly'?7:1);const d=new Date(x+'T12:00'),n=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+1);d.setDate(Math.min(n,new Date(d.getFullYear(),d.getMonth()+1,0).getDate()));return iso(d)}
+let sumMonth=today().slice(0,7),favs=false;
+const when=r=>r.data.doneAt||r.data.date||r.created_at.slice(0,10),inP=(k,p)=>all(k).filter(r=>when(r).startsWith(p));
+function monthly(){const p=sumMonth;return`<label>Month summary<input type="month" id="sm" value="${p}"></label><div class="note">${inP('Tasks',p).filter(r=>r.data.done).length} tasks completed<br>${all('Habits').reduce((a,r)=>a+(r.data.log||[]).filter(x=>x.startsWith(p)).length,0)} habit days<br>Money in ${ghs(sum(inP('Income',p),'amount'))}<br>Money out ${ghs(sum(inP('Expenses',p),'amount'))}<br>${inP('Journal',p).length} journal entries, ${inP('Wins',p).length} wins</div>`}
+function year(){const n=(k,f=()=>true)=>inP(k,'2027').filter(f).length;return`<div class="note"><h2>2027 so far</h2>${n('Goals',r=>r.data.status==='Complete')} goals completed<br>${n('Books',r=>r.data.shelf==='Finished')} books finished<br>${n('Projects',r=>+r.data['progress percent']>=100)} sewing projects<br>${n('Outfits')} outfits, ${n('Solo dates',r=>r.data.done)} solo dates<br>${n('Joys')+n('Memories')} memories, ${n('Wins')} wins<br>Deposits ${ghs(sum(inP('Deposits','2027'),'amount'))}<br><small>Counted by each entry’s date.</small></div>`}
+function milestones(){const m=[['First saving',all('Deposits').some(r=>+r.data.amount>0)],['First sale',all('Sales').length],['First finished book',all('Books').some(r=>r.data.shelf==='Finished')],['First solo date',all('Solo dates').some(r=>r.data.done)],['First sewing project',all('Projects').some(r=>+r.data['progress percent']>=100)],['First study topic completed',all('Topics').some(r=>r.data.status==='Complete')]].filter(x=>x[1]);
+return m.length?`<div class="note">${m.map(x=>'❀ '+x[0]).join('<br>')}</div>`:'<p>Milestones appear here once you record them.</p>'}
+function coming(){const l=[],add=(t,d)=>{if(d&&days(d)>=0&&days(d)<=14)l.push([d,t])};
+all('Appointments').forEach(r=>add(r.data.title,r.data.date));all('Deadlines').forEach(r=>r.data.done||add(r.data.title,r.data.due));
+all('People').forEach(r=>{if(!r.data.birthday)return;const y=+today().slice(0,4),md=r.data.birthday.slice(4);let d=y+md;if(days(d)<0)d=y+1+md;add(r.data.name+'’s birthday',d)});
+return l.length?'<h2>Coming up</h2>'+l.sort().map(x=>`<article>${esc(x[1])}<br><small>${x[0]}</small></article>`).join(''):''}
+const h3=home;home=()=>h3().replace('<h2>Latest journal',coming()+'<h2>Latest journal');
+const c3=card;card=r=>{let h=c3(r),d=r.data;if(r.kind==='Delivery planner'){const by=shift(set().birthday||'2027-12-13',-((+d['lead days']||90)+(+d['safety days']||14)));h=h.replace('<article>',`<article><b>Order by ${by}</b> (${days(by)} days from today)`)}
+return h.replace('<article>',`<article data-f="${d.fav?1:''}">`).replace('</article>',`<button data-fav="${r.id}" aria-label="Favourite">${d.fav?'♥':'♡'}</button></article>`)};
+const s3=section;section=i=>{let x=`<input id="flt" placeholder="Filter this page" aria-label="Filter this page"><button id="only">${favs?'Show all':'Show favourites'}</button>`;
+if(i===24)x=monthly()+x;if(i===25)x=year()+x;if(i===22)x=milestones()+x;
+if(i===26)x='<label>Restore from a backup file<input type="file" id="restore" accept=".json"></label><p>Adds missing entries only. Nothing is overwritten, and photo files are not included.</p>';
+return s3(i).replace('</p>','</p>'+x)};
+function filter(){const q=($('#flt')?.value||'').toLowerCase();document.querySelectorAll('#v article[data-f]').forEach(a=>a.hidden=!a.textContent.toLowerCase().includes(q)||(favs&&!a.dataset.f))}
+const G=[['Dreams and faith',[0,1]],['Study, business and money',[2,3,4]],['Care and comfort',[5,6,7,8]],['Love and company',[9,10,15]],['Style and making',[11,12,13,14]],['My life',[16,17,18,19]],['Growing',[20,21,22,23,24,25]],['Just for me',[26]]];
+const r3=render;render=()=>{r3();const a={Rose:'#9c5a67',Lavender:'#6f5a86',Sage:'#56705a',Burgundy:'#7a2e42'}[set().accent];document.documentElement.style.setProperty('--br',a||'#795247');
+if(page==='explore')$('#res').innerHTML=G.map(g=>`<h3>${g[0]}</h3>${g[1].map(open).join('')}`).join('');filter()};
+document.addEventListener('input',e=>{if(e.target.id==='flt')filter()});
+document.addEventListener('change',async e=>{const t=e.target;if(t.id==='sm'&&t.value){sumMonth=t.value;render()}
+if(t.id!=='restore'||!t.files[0])return;try{const known=S.flatMap(s=>s[2].map(c=>c.split('|')[0]));
+const rows=JSON.parse(await t.files[0].text()).filter(r=>/^[0-9a-f-]{36}$/i.test(r.id)&&known.includes(r.kind)&&r.data&&typeof r.data==='object').map(({id,kind,data,created_at})=>({id,kind,data,created_at}));
+if(!rows.length)throw Error('No entries found in that file.');if(!confirm(`Restore up to ${rows.length} entries? Existing ones stay as they are.`))return;
+const{error}=await db.from('records').upsert(rows,{onConflict:'id',ignoreDuplicates:true});if(error)throw error;await refresh();alert('Restore finished.')}catch(err){alert('Restore failed: '+err.message)}t.value=''});
+document.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;
+if(t.id==='only'){favs=!favs;t.textContent=favs?'Show all':'Show favourites';filter()}
+if(t.dataset.fav){const r=R.find(x=>x.id===t.dataset.fav),y=scrollY;t.disabled=true;try{await save(r.kind,{...r.data,fav:!r.data.fav},r.id);await refresh();scrollTo(0,y)}catch(err){t.disabled=false;alert('That did not work: '+err.message)}}});
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
 (async()=>{if(!window.GB.url){$('#v').textContent='Almost there: add your two Supabase values to config.js (see the guide).';return}
 db=supabase.createClient(GB.url,GB.key);
 db.auth.onAuthStateChange(ev=>{if(ev==='PASSWORD_RECOVERY')setTimeout(async()=>{const p=prompt('Choose a new password (8 or more characters)');if(p){const{error}=await db.auth.updateUser({password:p});alert(error?error.message:'Password changed.')}})});
